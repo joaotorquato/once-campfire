@@ -1,4 +1,4 @@
-import { esc, I, avatar, label, mutedBadge, controls, watchingList, attachVideos } from "prototypes/voice/shared"
+import { esc, I, avatar, label, mutedBadge, controls, watchingList, attachVideos } from "lib/voice/shared"
 
 // Variant 1 — "Dock": a Discord-style connection card pinned above the sidebar footer.
 export default {

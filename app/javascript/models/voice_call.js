@@ -16,11 +16,10 @@ class VoiceCall extends EventTarget {
   get participants() { return this.me ? [ this.me, ...this.peers.values() ] : [] }
   get sharing() { return !!this.me?.screen }
 
-  async join(roomId, roomName, { demo = false } = {}) {
+  async join(roomId, roomName) {
     if (this.joined) this.leave()
     this.roomId = roomId
     this.roomName = roomName
-    this.demo = demo
     this.muted = false
     this.id = crypto.randomUUID()
     this.ctx ||= new AudioContext()
@@ -28,30 +27,24 @@ class VoiceCall extends EventTarget {
     this.audioHost ||= Object.assign(document.createElement("div"), { hidden: true })
     document.body.append(this.audioHost)
 
-    if (demo) {
-      this.me = this.#participant(this.id, { id: Current.user.id, name: "You", avatar: null }, true)
-      this.#startDemo()
-    } else {
-      try {
-        this.mic = await navigator.mediaDevices.getUserMedia({ audio: true })
-      } catch (e) {
-        this.roomId = null
-        alert("Microphone unavailable: " + e.message)
-        return this.#changed()
-      }
-      this.me = this.#participant(this.id, { id: Current.user.id, name: "You", avatar: null }, true)
-      this.#listen(this.me, this.mic)
-      this.channel = await cable.subscribeTo(
-        { channel: "VoiceChannel", room_id: roomId, peer_id: this.id },
-        { received: this.#received.bind(this) }
-      )
-      this.#send("*", { hello: true })
+    try {
+      this.mic = await navigator.mediaDevices.getUserMedia({ audio: true })
+    } catch (e) {
+      this.roomId = null
+      alert("Microphone unavailable: " + e.message)
+      return this.#changed()
     }
+    this.me = this.#participant(this.id, { id: Current.user.id, name: "You", avatar: null }, true)
+    this.#listen(this.me, this.mic)
+    this.channel = await cable.subscribeTo(
+      { channel: "VoiceChannel", room_id: roomId, peer_id: this.id },
+      { received: this.#received.bind(this) }
+    )
+    this.#send("*", { hello: true })
     this.#changed()
   }
 
   leave() {
-    clearInterval(this.demoTimer)
     clearInterval(this.meter)
     this.meter = null
     this.channel?.unsubscribe()
@@ -231,40 +224,6 @@ class VoiceCall extends EventTarget {
       if (speaking !== p.speaking) { p.speaking = speaking; changed = true }
     }
     if (changed) this.dispatchEvent(new Event("speaking"))
-  }
-
-  // Fake roster so the UI can be judged without a second person.
-  #startDemo() {
-    const names = [ "Maya Costa", "Theo Lima", "Ana Ribeiro" ]
-    names.forEach((name, i) => this.peers.set("demo" + i, this.#participant("demo" + i, { id: 100 + i, name, avatar: null })))
-    this.peers.get("demo1").muted = true
-    const ana = this.peers.get("demo2")
-    const canvas = Object.assign(document.createElement("canvas"), { width: 1280, height: 720 })
-    const g = canvas.getContext("2d")
-    let t = 0
-    this.demoDraw = () => {
-      t++
-      g.fillStyle = "#1e1e2e"; g.fillRect(0, 0, 1280, 720)
-      g.fillStyle = "#313244"; g.fillRect(0, 0, 1280, 44)
-      g.font = "20px monospace"
-      for (let i = 0; i < 18; i++) {
-        g.fillStyle = [ "#89b4fa", "#a6e3a1", "#f9e2af", "#cba6f7" ][(i + (t >> 5)) % 4]
-        g.fillText(`def render_${i}(state) # ` + "█".repeat((i * 7 + t) % 24), 40, 90 + i * 32)
-      }
-      g.fillStyle = "#f38ba8"; g.beginPath(); g.arc(1100, 120 + 40 * Math.sin(t / 15), 24, 0, 7); g.fill()
-    }
-    this.demoDraw()
-    ana.screen = canvas.captureStream(15)
-    this.demoTimer = setInterval(() => {
-      this.demoDraw()
-      const speaker = [ "demo0", "demo2", null, "demo0" ][Math.floor(Date.now() / 2500) % 4]
-      let changed = false
-      for (const [ id, p ] of this.peers) {
-        const on = id === speaker && !p.muted
-        if (on !== p.speaking) { p.speaking = on; changed = true }
-      }
-      if (changed) this.dispatchEvent(new Event("speaking"))
-    }, 100)
   }
 }
 
