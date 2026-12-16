@@ -73,7 +73,7 @@ body {
 
     @media (width >= 40em) {
       border-inline: 1px solid var(--color-border-darker);
-      margin-inline: 5vw 0;
+      margin-inline: 0;
     }
   }
 }
