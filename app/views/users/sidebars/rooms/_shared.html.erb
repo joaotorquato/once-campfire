@@ -1,6 +1,16 @@
-<%= link_to_room room,
-      id: dom_id(room, :list), data: { sorted_list_name: room.name },
-      style: "--column-gap: 0.5em", class: [ "align-center gap room btn txt-nowrap", "unread": local_assigns[:unread] ] do %>
-  <span class="overflow-ellipsis"><%= room.name %></span>
-  <%= render "voice/presence", room: room, people: [] %>
+<%# One row per room: the room link plus a button to join its voice call. The row is the sortable list item. %>
+<%= tag.div id: dom_id(room, :list), class: "room-row", data: { sorted_list_target: "item", sorted_list_name: room.name,
+      controller: "voice-join", voice_join_room_id_value: room.id, voice_join_name_value: room.name } do %>
+  <%= link_to_room room, style: "--column-gap: 0.5em", class: [ "align-center gap room btn txt-nowrap", "unread": local_assigns[:unread] ],
+        data: { sorted_list_target: nil } do %>
+    <span class="overflow-ellipsis"><%= room.name %></span>
+    <%= render "voice/presence", room: room, people: [] %>
+  <% end %>
+
+  <% if Voice.enabled? %>
+    <button class="btn room-row__voice" data-action="voice-join#toggle" title="Join voice in <%= room.name %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 8a5 5 0 0 1 0 8"/></svg>
+      <span class="for-screen-reader">Join voice in <%= room.name %></span>
+    </button>
+  <% end %>
 <% end %>

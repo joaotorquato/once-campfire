@@ -1,29 +1,9 @@
-<%# Who is in this room's call. One block per room, replaced live via Turbo Streams (see Voice::Presence). %>
-<% sharing = people.any? { it[:sharing] } %>
+<%# Who is in this room's call, shown inside the room's sidebar card. Replaced live via Turbo Streams (see Voice::Presence). %>
 <span id="<%= dom_id(room, :voice_presence) %>" class="vp" data-count="<%= people.size %>">
   <% if people.any? %>
-    <%# variant "Inline": one row per person %>
-    <span class="vp__list">
-      <% people.each do |person| %>
-        <span class="vp__person">
-          <%= render "voice/avatar", person: person %>
-          <span class="vp__name"><%= person[:name] %></span>
-          <% if person[:sharing] %><span class="vp__live">LIVE</span><% end %>
-        </span>
-      <% end %>
-    </span>
-
-    <%# variant "Stack": overlapping avatars inside the pill %>
-    <span class="vp__stack" title="<%= people.map { it[:name] }.to_sentence %>">
-      <% people.first(3).each do |person| %><%= render "voice/avatar", person: person %><% end %>
-      <% if people.size > 3 %><span class="vp__more">+<%= people.size - 3 %></span><% end %>
-      <% if sharing %><span class="vp__live">LIVE</span><% end %>
-    </span>
-
-    <%# variant "Spotlight": rooms with a call rise to the top as a highlighted card %>
     <span class="vp__summary">
       <span class="vp__pulse"></span>
-      <%= people.size %> in voice<% if sharing %> · <span class="vp__live">LIVE</span><% end %>
+      <%= people.size %> in voice<% if people.any? { it[:sharing] } %> · <span class="vp__live">LIVE</span><% end %>
       <span class="vp__faces"><% people.first(5).each do |person| %><%= render "voice/avatar", person: person %><% end %></span>
     </span>
   <% end %>

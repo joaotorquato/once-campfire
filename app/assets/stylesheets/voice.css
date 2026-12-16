@@ -57,37 +57,49 @@
 .voice-join { display: contents; }
 @media (width < 40em) { .vdock { inset: auto 0.5rem 5.5rem 0.5rem; inline-size: auto; }  }
 
-/* ---------- Sidebar presence: who is in each room's call (prototype variants) ---------- */
+/* ---------- Sidebar: rooms with a call rise to the top as a highlighted card ---------- */
+.room-row { display: flex; align-items: center; gap: 0.4rem; max-inline-size: 100%; margin-inline-end: auto; }
+.room-row > .room { flex: 0 1 auto; min-inline-size: 0; }
+
 .vp { display: none; }
-.vp:not([data-count="0"]) { display: block; flex-basis: 100%; }
-.vp > * { display: none; }
+.vp:not([data-count="0"]) { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; flex-basis: 100%; font-size: 0.75rem; color: var(--color-text-subtle); }
 .vp__av { --s: 1.4rem; position: relative; display: inline-grid; place-items: center; flex: none; inline-size: var(--s); block-size: var(--s); border-radius: 50%; overflow: hidden;
   background: hsl(var(--h) 45% 38%); color: #fff; font-size: 0.55rem; font-weight: 600; line-height: 1; }
 .vp__av img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .vp__live { padding: 0 0.4em; border-radius: 99px; background: var(--color-negative); color: #fff; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.03em; }
-
-/* 1 — Inline: people listed under the room, Discord channel-tree style */
-html[data-presence="1"] .room:has(.vp:not([data-count="0"])) { flex-wrap: wrap; border-radius: 1rem; row-gap: 0.35rem; align-items: start; padding-block: 0.4rem; }
-html[data-presence="1"] .vp__list {  flex-direction: column; gap: 0.3rem; padding: 0.1rem 0 0.15rem 0.4rem; }
-.vp__person { display: flex; align-items: center; gap: 0.5rem; min-inline-size: 0; font-size: 0.78rem; color: var(--color-text-subtle); }
-.vp__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* 2 — Stack: overlapping avatars on the right edge of the pill, no layout shift */
-html[data-presence="2"] .room:has(.vp:not([data-count="0"])) .vp { flex-basis: auto; margin-inline-start: auto; }
-html[data-presence="2"] .vp__stack { display: inline-flex; align-items: center; padding-inline-start: 0.45rem; }
-html[data-presence="2"] .vp__stack .vp__av { margin-inline-start: -0.45rem; box-shadow: 0 0 0 2px var(--color-text-reversed); }
-.vp__more { margin-inline-start: 0.25rem; font-size: 0.7rem; color: var(--color-text-subtle); }
-html[data-presence="2"] .vp__stack .vp__live { margin-inline-start: 0.35rem; }
-
-/* 3 — Spotlight: rooms with a call rise to the top as a highlighted card */
-html[data-presence="3"] .room:has(.vp:not([data-count="0"])) { order: -1; flex-wrap: wrap; border-radius: 1rem; box-shadow: 0 0 0 1.5px var(--color-positive); background: oklch(var(--lch-green) / 0.14); row-gap: 0.2rem; }
-html[data-presence="3"] .vp__summary { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.75rem; color: var(--color-text-subtle); }
+.vp__summary { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
 .vp__pulse { inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; background: var(--color-positive); animation: vp-pulse 1.8s ease-out infinite; }
 @keyframes vp-pulse { 0% { box-shadow: 0 0 0 0 oklch(var(--lch-green) / 0.6); } 100% { box-shadow: 0 0 0 0.5rem transparent; } }
 @media (prefers-reduced-motion: reduce) { .vp__pulse { animation: none; } }
 .vp__faces { display: inline-flex; margin-inline-start: 0.2rem; }
 .vp__faces .vp__av { margin-inline-start: -0.4rem; box-shadow: 0 0 0 2px var(--color-bg); }
-html[data-presence="1"] .vp__list, html[data-presence="2"] .vp__stack, html[data-presence="3"] .vp__summary { display: flex; }
+
+/* active call card */
+.room-row:has(.vp:not([data-count="0"])) { order: -1; inline-size: 100%; border-radius: 1rem; box-shadow: 0 0 0 1.5px var(--color-positive); background: oklch(var(--lch-green) / 0.14); }
+.room-row:has(.vp:not([data-count="0"])) > .room { flex: 1; flex-wrap: wrap; align-items: start; row-gap: 0.2rem; border: 0; background: transparent; border-radius: 1rem; box-shadow: none; }
+
+/* voice button */
+.room-row__voice { display: inline-grid; place-items: center; flex: none; inline-size: 2.2rem; block-size: 2.2rem; padding: 0; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out, opacity 150ms ease-out, transform 120ms ease-out; }
+.room-row__voice:active { transform: scale(0.94); }
+.room-row__voice svg { inline-size: 18px; block-size: 18px; }
+.room-row:has(.vp:not([data-count="0"])) > .room-row__voice { margin-inline-end: 0.3rem; }
+.room-row[data-voice-connected] > .room-row__voice { background: var(--color-positive); border-color: var(--color-positive); color: #fff; }
+
+/* 1 — Beside: always-visible round button next to the room */
+/* (default look above) */
+
+/* 2 — Hover: shown on hover/focus, always for active calls and the room you're connected to */
+html[data-voice-btn="2"] .room-row__voice { opacity: 0; }
+html[data-voice-btn="2"] .room-row:hover > .room-row__voice, html[data-voice-btn="2"] .room-row:focus-within > .room-row__voice,
+html[data-voice-btn="2"] .room-row:has(.vp:not([data-count="0"])) > .room-row__voice, html[data-voice-btn="2"] .room-row[data-voice-connected] > .room-row__voice { opacity: 1; }
+@media (hover: none) { html[data-voice-btn="2"] .room-row__voice { opacity: 1; } }
+
+/* 3 — Split: one capsule, room on the left, voice segment on the right */
+html[data-voice-btn="3"] .room-row { gap: 0; border-radius: 2em; border: 1px solid var(--color-border-darker); background: var(--color-text-reversed); overflow: hidden; }
+html[data-voice-btn="3"] .room-row > .room { border: 0; border-radius: 0; }
+html[data-voice-btn="3"] .room-row__voice { border: 0; border-radius: 0; inline-size: 2.6rem; block-size: auto; align-self: stretch; border-inline-start: 1px solid var(--color-border-darker); margin: 0 !important; }
+html[data-voice-btn="3"] .room-row:has(.vp:not([data-count="0"])) { border: 0; border-radius: 1rem; }
+html[data-voice-btn="3"] .room-row:has(.vp:not([data-count="0"])) > .room-row__voice { border-inline-start-color: oklch(var(--lch-green) / 0.5); }
 
 /* ---------- Prototype picker (verbatim spec) ---------- */
 .proto-picker {
@@ -185,4 +197,3 @@ html[data-presence="1"] .vp__list, html[data-presence="2"] .vp__stack, html[data
   bottom: auto;
   top: 24px;
 }
-html[data-presence="1"] .room:has(.vp:not([data-count="0"])), html[data-presence="3"] .room:has(.vp:not([data-count="0"])) { inline-size: 100%; }

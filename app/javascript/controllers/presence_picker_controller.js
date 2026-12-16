@@ -1,11 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Prototype picker: switches html[data-presence] (1..N). Markup/behaviour per the picker spec.
+// Prototype picker for the voice button placement: switches html[data-voice-btn] (1..N). Markup/behaviour per the picker spec.
 export default class extends Controller {
   static targets = [ "item", "highlight" ]
 
   connect() {
-    const v = parseInt(new URLSearchParams(location.search).get("v"), 10) || parseInt(localStorage.getItem("presence-v"), 10) || 1
+    const v = parseInt(new URLSearchParams(location.search).get("v"), 10) || parseInt(localStorage.getItem("voice-btn-v"), 10) || 1
     this.set(Math.min(Math.max(v, 1), this.itemTargets.length) - 1)
     this.onKey = this.#key.bind(this)
     this.onResize = () => this.#move()
@@ -30,8 +30,8 @@ export default class extends Controller {
       el.toggleAttribute("data-active", j === i)
       j === i ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current")
     })
-    document.documentElement.dataset.presence = i + 1
-    localStorage.setItem("presence-v", i + 1)
+    document.documentElement.dataset.voiceBtn = i + 1
+    localStorage.setItem("voice-btn-v", i + 1)
     this.#move()
     this.#param()
   }
