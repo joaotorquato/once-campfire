@@ -1,0 +1,6 @@
+.voice { padding: 0.5ch 1ch; display: flex; flex-wrap: wrap; gap: 1ch; align-items: flex-start; }
+.voice__peers { display: flex; flex-wrap: wrap; gap: 1ch; width: 100%; }
+.voice__tile { position: relative; margin: 0; background: #222; border-radius: 0.5em; overflow: hidden; min-width: 12em; min-height: 3em; }
+.voice__tile video { display: block; max-width: 100%; max-height: 40vh; }
+.voice__tile video:not([srcObject]) { min-height: 0; }
+.voice__tile figcaption { position: absolute; left: 0; bottom: 0; padding: 0.2em 0.6em; font-size: 0.8em; color: #fff; background: #0008; }

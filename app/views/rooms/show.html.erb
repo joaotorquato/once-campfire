@@ -9,6 +9,8 @@
 
 <% content_for :sidebar, sidebar_turbo_frame_tag(src: user_sidebar_path) %>
 
+<%= render "rooms/show/voice" %>
+
 <%= message_area_tag(@room) do %>
   <%= render "messages/template" %>
   <%= render "messages/actions_menu_template", room: @room %>
