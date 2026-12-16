@@ -20,7 +20,7 @@ module Voice
 
     def join_token(user, room)
       sign sub: "u#{user.id}-#{SecureRandom.hex(3)}", name: user.name, ttl: 6.hours,
-        metadata: { id: user.id, avatar: avatar_path(user) }.to_json,
+        metadata: { id: user.id, avatar: avatar_path(user), color: avatar_color(user) }.to_json,
         video: { roomJoin: true, room: room_name(room), canPublish: true, canSubscribe: true, canPublishData: false }
     end
 
@@ -38,7 +38,7 @@ module Voice
     def participants(room_name)
       api("ListParticipants", { room: room_name }, video: { roomAdmin: true, room: room_name })["participants"].to_a.map do |p|
         meta = JSON.parse(p["metadata"].presence || "{}")
-        { identity: p["identity"], user_id: meta["id"], name: p["name"], avatar: meta["avatar"],
+        { identity: p["identity"], user_id: meta["id"], name: p["name"], avatar: meta["avatar"], color: meta["color"],
           sharing: p["tracks"].to_a.any? { it["source"] == "SCREEN_SHARE" } }
       end
     end
@@ -47,6 +47,9 @@ module Voice
       def avatar_path(user)
         Rails.application.routes.url_helpers.user_avatar_path(user.avatar_token, v: user.updated_at.to_fs(:number))
       end
+
+      # Same color the app uses behind every user's avatar, so the call UI matches the rest of Campfire.
+      def avatar_color(user) = Object.new.extend(Users::AvatarsHelper).avatar_background_color(user)
 
       def sign(sub:, ttl: 10.minutes, name: nil, metadata: nil, video:)
         now = Time.now.to_i

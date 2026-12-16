@@ -153,7 +153,7 @@ class VoiceCall extends EventTarget {
     const p = this.#people.get(raw.identity)
     if (!p) return
     const meta = JSON.parse(raw.metadata || "{}")
-    p.user = { id: meta.id, name: raw.name || "Someone", avatar: meta.avatar }
+    p.user = { id: meta.id, name: raw.name || "Someone", avatar: meta.avatar, color: meta.color }
     p.muted = !raw.isMicrophoneEnabled
     p.screen = [ ...raw.trackPublications.values() ].find(pub => pub.source === ScreenShare) || null
     if (!p.screen) p.videoEl = null

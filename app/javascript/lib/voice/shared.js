@@ -14,12 +14,12 @@ export const I = {
   play: svg('<path d="M7 5l12 7-12 7z"/>')
 }
 
-const hue = id => (Number(id) * 137) % 360
+const fallback = id => `hsl(${(Number(id) * 137) % 360} 45% 38%)`
 
 export function avatar(p) {
   const initials = esc(p.user.name.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase())
   const img = p.user.avatar ? `<img src="${esc(p.user.avatar)}" alt="">` : ""
-  return `<span class="vav" data-pid="${esc(p.id)}" style="--h:${hue(p.user.id)}">${initials}${img}</span>`
+  return `<span class="vav" data-pid="${esc(p.id)}" style="background:${esc(p.user.color || fallback(p.user.id))}">${initials}${img}</span>`
 }
 
 export const label = p => p.self ? "You" : p.user.name

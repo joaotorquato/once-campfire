@@ -11,7 +11,7 @@
 
 /* avatars + speaking ring */
 .vav { --s: 2rem; position: relative; display: inline-grid; place-items: center; flex: none; inline-size: var(--s); block-size: var(--s); border-radius: 50%; overflow: hidden;
-  background: hsl(var(--h) 45% 38%); color: #fff; font-weight: 600; font-size: calc(var(--s) * 0.38); transition: box-shadow 120ms ease-out; }
+  color: #fff; font-weight: 600; font-size: calc(var(--s) * 0.38); transition: box-shadow 120ms ease-out; }
 .vav img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .vav[data-speaking] { box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-positive); }
 .vmuted { display: inline-grid; place-items: center; color: var(--color-negative); }
@@ -64,7 +64,7 @@
 .vp { display: none; }
 .vp:not([data-count="0"]) { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; flex-basis: 100%; font-size: 0.75rem; color: var(--color-text-subtle); }
 .vp__av { --s: 1.4rem; position: relative; display: inline-grid; place-items: center; flex: none; inline-size: var(--s); block-size: var(--s); border-radius: 50%; overflow: hidden;
-  background: hsl(var(--h) 45% 38%); color: #fff; font-size: 0.55rem; font-weight: 600; line-height: 1; }
+  color: #fff; font-size: 0.55rem; font-weight: 600; line-height: 1; }
 .vp__av img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .vp__live { padding: 0 0.4em; border-radius: 99px; background: var(--color-negative); color: #fff; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.03em; }
 .vp__summary { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
@@ -90,3 +90,4 @@
 .room-row:hover > .room-row__voice, .room-row:focus-within > .room-row__voice,
 .room-row:has(.vp:not([data-count="0"])) > .room-row__voice, .room-row[data-voice-connected] > .room-row__voice { opacity: 1; }
 @media (hover: none) { .room-row__voice { opacity: 1; } }
+.room .vp__av img, .room-row .vp__av img { filter: none; } /* icons inside buttons are inverted in dark mode; avatars are not icons */
