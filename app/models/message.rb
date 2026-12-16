@@ -6,6 +6,11 @@ class Message < ApplicationRecord
 
   has_many :boosts, dependent: :destroy
 
+  # Thread: a reply is a message whose parent is a message in the main timeline (one level only).
+  belongs_to :parent, class_name: "Message", optional: true, counter_cache: :replies_count, touch: true
+  has_many :replies, -> { ordered }, class_name: "Message", foreign_key: :parent_id, inverse_of: :parent, dependent: :destroy
+  validate :parent_is_a_root_in_the_same_room, if: :parent
+
   has_rich_text :body
 
   attribute :imported, :boolean, default: false
@@ -13,9 +18,10 @@ class Message < ApplicationRecord
   before_create -> { self.client_message_id ||= Random.uuid } # Bots don't care
   # Run after Action Text and Active Storage autosave, while creation is still atomic.
   after_save :record_creation, if: :previously_new_record?
-  after_create_commit -> { room.push_later(self) }, unless: :imported?
+  after_create_commit -> { room.push_later(self) }, unless: -> { imported? || reply? }
 
   scope :ordered, -> { order(:created_at) }
+  scope :roots, -> { where(parent_id: nil) }
   scope :with_creator, -> { preload(creator: :avatar_attachment) }
   scope :with_attachment_details, -> {
     with_rich_text_body_and_embeds.with_attached_attachment.with_attached_playable_video
@@ -23,6 +29,21 @@ class Message < ApplicationRecord
   }
   scope :with_boosts, -> { includes(boosts: { booster: :avatar_attachment }) }
   scope :with_presentation, -> { with_creator.with_attachment_details.with_boosts.preload(:room) }
+
+  def reply?
+    parent_id.present?
+  end
+
+  # Up to +limit+ people who replied, most recent first (for the thread chip).
+  def reply_participants(limit = 3)
+    ids = replies.reorder(created_at: :desc).pluck(:creator_id).uniq.first(limit)
+    users = User.where(id: ids).preload(:avatar_attachment).index_by(&:id)
+    ids.filter_map { |id| users[id] }
+  end
+
+  def last_reply_at
+    replies.maximum(:created_at)
+  end
 
   def plain_text_body
     content = body.body
@@ -53,6 +74,11 @@ class Message < ApplicationRecord
   private
     def record_creation
       create_in_index
-      room.unread_memberships(self) unless imported?
+      room.unread_memberships(self) unless imported? || reply?
+    end
+
+    def parent_is_a_root_in_the_same_room
+      errors.add :parent, "must be a message in this room" unless parent.room_id == room_id
+      errors.add :parent, "can't be a reply" if parent.reply?
     end
 end

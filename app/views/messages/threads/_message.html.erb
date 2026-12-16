@@ -1,0 +1,14 @@
+<div class="message message--formatted thread__message" id="<%= dom_id(message, :thread) %>">
+  <figure class="avatar message__avatar"><%= avatar_tag message.creator %></figure>
+  <div class="message__body">
+    <div class="message__body-content">
+      <div class="message__meta">
+        <h3 class="message__heading">
+          <span class="message__author"><strong><%= message.creator.name %></strong></span>
+          <span class="message__permalink"><%= local_datetime_tag message.created_at, style: :time %></span>
+        </h3>
+      </div>
+      <div dir="auto"><%= message_presentation(message) %></div>
+    </div>
+  </div>
+</div>

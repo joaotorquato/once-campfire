@@ -22,4 +22,6 @@
   <%= button_to_jump_to_newest_message %>
 <% end %>
 
+<%= turbo_frame_tag "thread" %>
+
 <%= render "rooms/show/composer", room: @room %>

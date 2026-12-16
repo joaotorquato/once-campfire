@@ -75,7 +75,11 @@ Rails.application.routes.draw do
   end
 
   resources :rooms do
-    resources :messages
+    resources :messages do
+      scope module: "messages" do
+        resource :thread, only: :show
+      end
+    end
 
     nested do
       scope path: "bot", as: :bot_api, defaults: { format: :json } do

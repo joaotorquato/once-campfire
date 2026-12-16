@@ -1,0 +1,14 @@
+<%# Replaced in place (by id) when a reply is posted; see MessagesController#create_reply %>
+<div id="<%= dom_id(message, :thread_chip) %>" class="thread-chip-slot">
+  <% if message.replies_count > 0 %>
+    <%= link_to room_message_thread_path(message.room, message), class: "thread-chip", data: { turbo_frame: "thread" } do %>
+      <span class="thread-chip__avatars" aria-hidden="true">
+        <% message.reply_participants.each do |user| %>
+          <%= image_tag fresh_user_avatar_path(user), size: 48, class: "thread-chip__avatar", title: user.name, alt: "" %>
+        <% end %>
+      </span>
+      <%= pluralize(message.replies_count, "reply", "replies") %>
+      <span class="thread-chip__last">Last reply <%= local_datetime_tag message.last_reply_at, style: :time %></span>
+    <% end %>
+  <% end %>
+</div>

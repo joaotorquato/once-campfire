@@ -1,0 +1,31 @@
+<%= turbo_frame_tag "thread" do %>
+  <aside class="thread" data-controller="thread" data-action="keydown.esc->thread#close">
+    <%= turbo_stream_from @message, :thread %>
+
+    <header class="thread__header">
+      <h2>Thread</h2>
+      <button type="button" class="btn btn--borderless thread__close" data-action="thread#close">
+        <span aria-hidden="true">✕</span>
+        <span class="for-screen-reader">Close thread</span>
+      </button>
+    </header>
+
+    <div class="thread__list" data-thread-target="list">
+      <%= render "messages/threads/message", message: @message %>
+      <p class="thread__separator"><span>Replies</span></p>
+      <div id="<%= dom_id(@message, :thread_replies) %>" class="thread__replies">
+        <%= render partial: "messages/threads/message", collection: @replies, as: :message %>
+      </div>
+    </div>
+
+    <%= form_with model: Message.new, url: room_messages_path(@room), class: "thread__composer input", data: { action: "turbo:submit-end->thread#sent", thread_target: "form" } do |form| %>
+      <%= form.hidden_field :parent_id, value: @message.id %>
+      <%= form.text_area :plain_body, rows: 1, placeholder: "Reply in thread", required: true, autofocus: true,
+            aria: { label: "Reply in thread" }, data: { thread_target: "text", action: "keydown->thread#submitOnEnter" } %>
+      <button type="submit" class="btn btn--reversed">
+        <%= image_tag "arrow-up.svg", size: 20, aria: { hidden: "true" } %>
+        <span class="for-screen-reader">Send reply</span>
+      </button>
+    <% end %>
+  </aside>
+<% end %>

@@ -1,0 +1,136 @@
+/* Thread chip under a message and the side panel with its replies. */
+.thread-chip {
+  align-items: center;
+  border-radius: 2em;
+  color: var(--color-link);
+  display: inline-flex;
+  font-size: 0.85em;
+  text-decoration: none;
+  gap: 0.4em;
+  margin-block-start: 0.4em;
+  padding: 0.2em 0.7em;
+
+  &:hover { background-color: var(--color-selected); }
+}
+
+.thread {
+  animation: thread-slide 0.22s cubic-bezier(0.23, 1, 0.32, 1);
+  background-color: var(--color-bg);
+  border-inline-start: 1px solid var(--color-border-dark);
+  display: flex;
+  flex-direction: column;
+  inline-size: var(--sidebar-width);
+  inset-block: 0;
+  inset-inline-end: 0;
+  position: fixed;
+  z-index: 30;
+
+  @media (width < 40em) {
+    inline-size: 100vw;
+  }
+}
+
+.thread__header {
+  align-items: center;
+  border-block-end: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  padding: 0.9em 1.2em;
+
+  h2 { font-size: 1em; margin: 0; }
+}
+
+.thread__list {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: min-content;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  row-gap: 1em;
+  padding-block: 1em;
+}
+
+.thread__replies {
+  display: grid;
+  row-gap: 1em;
+}
+
+.thread__separator {
+  align-items: center;
+  color: var(--color-text-subtle);
+  display: flex;
+  font-size: 0.8em;
+  gap: 0.8em;
+  margin: 0;
+  padding-inline: 1em;
+
+  &::before, &::after { border-block-start: 1px solid var(--color-border-dark); content: ""; flex: 1; }
+}
+
+.thread__message {
+  --avatar-size: 3.4ch;
+
+  grid-auto-columns: var(--avatar-size) 1fr;
+  grid-template-areas: "avatar body";
+  padding-inline: 1em;
+
+  .message__body { max-inline-size: none; }
+  .message__permalink { margin-inline-start: 0.6ch; }
+}
+
+.thread__composer {
+  align-items: flex-end;
+  display: flex;
+  gap: 0.5em;
+  margin: 1em;
+
+  textarea {
+    color: var(--color-text);
+    field-sizing: content;
+    flex: 1;
+    max-block-size: 8em;
+    min-inline-size: 0;
+    outline: 0;
+    resize: none;
+  }
+}
+
+@keyframes thread-slide {
+  from { opacity: 0; transform: translateX(24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thread { animation: none; }
+}
+
+/* "Reply in thread" button among the message actions: shown on hover like the options button. */
+.message__thread-btn {
+  @media (hover: hover) and (pointer: fine) {
+    opacity: 0;
+    transition: opacity 150ms ease-in-out;
+    transition-delay: 150ms;
+
+    .message:hover &,
+    &:focus-visible { opacity: 1; }
+  }
+}
+
+.thread-chip__avatars {
+  display: inline-flex;
+}
+
+.thread-chip__avatar {
+  block-size: 1.5em;
+  border: 2px solid var(--color-message-bg);
+  border-radius: 50%;
+  inline-size: 1.5em;
+  margin-inline-start: -0.4em;
+  object-fit: cover;
+
+  &:first-child { margin-inline-start: 0; }
+}
+
+.thread-chip__last {
+  color: var(--color-text-subtle);
+  font-size: 0.9em;
+}

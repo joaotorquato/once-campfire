@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_16_200000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "custom_styles"
@@ -131,7 +131,10 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
     t.integer "creator_id", null: false
     t.integer "room_id", null: false
     t.datetime "updated_at", null: false
+    t.integer "parent_id"
+    t.integer "replies_count", default: 0, null: false
     t.index ["creator_id"], name: "index_messages_on_creator_id"
+    t.index ["parent_id"], name: "index_messages_on_parent_id"
     t.index ["room_id", "created_at"], name: "index_messages_on_room_id_and_created_at"
     t.index ["room_id", "updated_at"], name: "index_messages_on_room_id_and_updated_at"
     t.index ["room_id"], name: "index_messages_on_room_id"
@@ -206,6 +209,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
   add_foreign_key "boosts", "messages"
   add_foreign_key "custom_emojis", "users", column: "creator_id"
   add_foreign_key "imports", "users", column: "creator_id"
+  add_foreign_key "messages", "messages", column: "parent_id"
   add_foreign_key "messages", "rooms"
   add_foreign_key "messages", "users", column: "creator_id"
   add_foreign_key "push_subscriptions", "users"
@@ -217,4 +221,3 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
   # Note that virtual tables may not work with other database engines. Be careful if changing database.
   create_virtual_table "message_search_index", "fts5", ["body", "tokenize=porter"]
 end
-

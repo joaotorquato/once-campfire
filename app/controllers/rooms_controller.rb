@@ -48,7 +48,7 @@ class RoomsController < ApplicationController
     end
 
     def find_messages
-      messages = @room.messages.with_presentation
+      messages = @room.messages.roots.with_presentation
 
       if params[:message_id].present? && (show_first_message = messages.find_by(id: params[:message_id]))
         @messages = messages.page_around(show_first_message)

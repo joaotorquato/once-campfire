@@ -27,6 +27,8 @@ class MessagesController < ApplicationController
   def create
     set_room
     @message = @room.messages.create_with_attachment!(message_params)
+    return create_reply if @message.reply?
+
     @message.association(:boosts).target = []
 
     # Both deliveries contain the same token-free, viewer-independent markup.
@@ -74,17 +76,31 @@ class MessagesController < ApplicationController
     def find_paged_messages
       case
       when params[:before].present?
-        @room.messages.with_presentation.page_before(@room.messages.find(params[:before]))
+        @room.messages.roots.with_presentation.page_before(@room.messages.find(params[:before]))
       when params[:after].present?
-        @room.messages.with_presentation.page_after(@room.messages.find(params[:after]))
+        @room.messages.roots.with_presentation.page_after(@room.messages.find(params[:after]))
       else
-        @room.messages.with_presentation.last_page
+        @room.messages.roots.with_presentation.last_page
       end
     end
 
 
     def message_params
-      params.require(:message).permit(:body, :attachment, :client_message_id)
+      permitted = params.require(:message).permit(:body, :plain_body, :attachment, :client_message_id, :parent_id)
+      # The thread composer is a plain textarea: store it as escaped paragraphs.
+      permitted[:body] = helpers.simple_format(ERB::Util.html_escape(permitted.delete(:plain_body))) if permitted.key?(:plain_body)
+      permitted
+    end
+
+    # Replies live in their thread: not in the room timeline, no unread fan-out.
+    def create_reply
+      reply = @message
+      parent = reply.parent
+      reply_html = render_to_string partial: "messages/threads/message", formats: :html, locals: { message: reply }
+      reply.broadcast_append_to parent, :thread, target: helpers.dom_id(parent, :thread_replies), html: reply_html
+      parent.broadcast_replace_to @room, :messages, target: helpers.dom_id(parent, :thread_chip), partial: "messages/thread_chip", locals: { message: parent }
+      deliver_webhooks_to_bots
+      head :no_content
     end
 
 
