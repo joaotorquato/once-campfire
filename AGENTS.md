@@ -8,9 +8,8 @@ Release from `main` with `bin/release <version>`. Then update the version and ch
 
 This is a **personal fork** (`joaotorquato/once-campfire`) of `basecamp/once-campfire`. It is not a contribution to upstream.
 
-- **Never open PRs, issues or pushes against `basecamp/once-campfire`.** `origin` is the fork, `upstream` is the original (fetch only). `gh` default repo is set to the fork; PRs always target the fork's `main`.
-- **Stay current with upstream, own work on top.** Our changes live in feature branches (e.g. `voice-rooms`) merged into the fork's `main`. Keep `main` synced with upstream regularly:
-  `git fetch upstream && git checkout main && git merge upstream/main && git push origin main` (merge, not rebase, so `main` history stays shareable), then merge or rebase feature branches onto it.
+- **Never open PRs, issues or pushes against `basecamp/once-campfire`.** `origin` is the fork, `upstream` is the original (fetch only). `gh` default repo is set to the fork; PRs always target the fork's `custom`.
+- **Stay current with upstream, own work on top.** Branch layout and sync steps are in `CLAUDE.md` (`main` mirrors upstream; our work lives on `custom`).
 - **Keep our diff small and additive** so upstream merges stay painless: prefer new files (`voice_*`, `lib/voice/`, `voice.css`) over rewriting upstream ones; touch upstream files only for hooks (layout, room nav, importmap). Don't reformat or refactor upstream code.
 - Resolve upstream conflicts in favor of upstream, then re-apply our hook.
 
