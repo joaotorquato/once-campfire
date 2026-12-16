@@ -23,10 +23,15 @@ upstream/main ──► main (mirror of upstream, fast-forward only)
 
 - **`main` is a pure mirror of `upstream/main`.** Never commit to it. Update with `git fetch upstream && git switch main && git merge --ff-only upstream/main`.
 - **`custom` is our main branch.** All finished work lands here; PRs on the fork target `custom`, not `main`.
-- **New work:** `git switch -c feat/<name> custom`. Land it with `git merge --squash` (or `--ff-only`) so `custom` stays linear.
+- **New work:** `git switch -c feat/<name> custom`. **Always land it with a squash merge** (`git merge --squash`), then delete the branch (`git branch -D`, since squash leaves it looking unmerged). `custom` stays linear, one commit per feature.
+- **Squash commit message:** after the title, start with a **"Business decisions"** section (what the feature does and the product choices behind it, including what was deliberately left out), then **"Where we touch upstream files"** (file by file, with the hook to re-apply). This is what we read when upstream conflicts with us. Keep long-form notes in `docs/<feature>.md` (see `docs/threads.md`).
 - **Syncing upstream** (whenever upstream changes): update `main` as above, then `git switch custom && git rebase main`, then `git push --force-with-lease origin custom`. Rebase any open `feat/*` onto `custom` afterwards. Take a backup first for big syncs: `git branch backup-pre-rebase`.
 - `git config rerere.enabled true` so repeated conflict resolutions are remembered.
 - Never push to or open PRs against `upstream` (see above).
+
+## Threads (our feature)
+
+Reply to a message in a side panel; replies are `Message`s with a `parent_id`, kept out of the room timeline. Decisions, upstream touch points and the parked "thread-as-room" variant: `docs/threads.md` and the squash commit message.
 
 ## Voice rooms (our feature)
 
