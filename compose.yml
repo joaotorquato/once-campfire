@@ -9,11 +9,11 @@ services:
       - "${CAMPFIRE_PORT:-3100}:80"
     environment:
       DISABLE_SSL: "true"
-      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?generate one with: openssl rand -hex 64}
+      SECRET_KEY_BASE: "${SECRET_KEY_BASE:?generate one with openssl rand -hex 64}"
       LIVEKIT_URL: ws://${LIVEKIT_HOST:-localhost}:7880
       LIVEKIT_INTERNAL_URL: http://livekit:7880
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-campfire}
-      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?set a random secret of 32+ characters}
+      LIVEKIT_API_SECRET: "${LIVEKIT_API_SECRET:?set a random secret of 32+ characters}"
     volumes:
       - campfire:/rails/storage
     depends_on:
