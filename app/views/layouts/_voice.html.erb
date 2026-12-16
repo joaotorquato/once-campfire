@@ -1,0 +1,11 @@
+<%# Persistent voice call UI (survives Turbo navigation). Picker = prototype chrome, remove after choosing a variant. %>
+<div id="voice-chrome" data-turbo-permanent data-controller="voice-ui">
+  <div id="voice" data-voice-ui-target="root" data-action="click->voice-ui#act pointerdown->voice-ui#dragStart" hidden></div>
+
+  <nav class="proto-picker" data-voice-ui-target="picker" aria-label="Prototype variants">
+    <span class="proto-picker-highlight" data-voice-ui-target="highlight" aria-hidden="true"></span>
+    <button class="proto-picker-item" data-action="voice-ui#pick">Dock</button>
+    <button class="proto-picker-item" data-action="voice-ui#pick">Stage</button>
+    <button class="proto-picker-item" data-action="voice-ui#pick">Float</button>
+  </nav>
+</div>

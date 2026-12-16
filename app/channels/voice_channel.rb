@@ -5,6 +5,7 @@ class VoiceChannel < RoomChannel
   def subscribed
     super
     @peer_id = params[:peer_id].to_s.first(64)
+    transmit event: "self", user: user_attributes if @room
   end
 
   def signal(data)
@@ -18,6 +19,10 @@ class VoiceChannel < RoomChannel
 
   private
     def user_attributes
-      current_user.slice(:id, :name)
+      current_user.slice(:id, :name).merge(avatar: avatar_path)
+    end
+
+    def avatar_path
+      Rails.application.routes.url_helpers.user_avatar_path(current_user.avatar_token, v: current_user.updated_at.to_fs(:number))
     end
 end
