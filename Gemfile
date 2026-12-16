@@ -40,6 +40,7 @@ gem "sentry-rails"
 
 # Other
 gem "bcrypt"
+gem "jwt"
 gem "web-push"
 gem "rqrcode"
 gem "rails_autolink"

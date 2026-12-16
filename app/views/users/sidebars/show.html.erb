@@ -1,6 +1,7 @@
 <%= sidebar_turbo_frame_tag do %>
   <%= turbo_stream_from :rooms %>
   <%= turbo_stream_from Current.user, :rooms %>
+  <%= turbo_frame_tag :voice_presence, src: voice_presence_path if Voice.enabled? %>
 
   <div class="sidebar__container overflow-y overflow-hide-scrollbar"
       data-controller="badge-dot"

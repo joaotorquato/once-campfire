@@ -2,3 +2,11 @@
 <div id="voice-chrome" data-turbo-permanent data-controller="voice-ui">
   <div id="voice" data-voice-ui-target="root" data-action="click->voice-ui#act" hidden></div>
 </div>
+
+<%# Prototype chrome for choosing the sidebar presence style; remove once one is picked. %>
+<nav class="proto-picker" data-controller="presence-picker" aria-label="Prototype variants" id="presence-picker" data-turbo-permanent>
+  <span class="proto-picker-highlight" data-presence-picker-target="highlight" aria-hidden="true"></span>
+  <button class="proto-picker-item" data-presence-picker-target="item" data-action="presence-picker#pick">Inline</button>
+  <button class="proto-picker-item" data-presence-picker-target="item" data-action="presence-picker#pick">Stack</button>
+  <button class="proto-picker-item" data-presence-picker-target="item" data-action="presence-picker#pick">Spotlight</button>
+</nav>

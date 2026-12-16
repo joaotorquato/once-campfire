@@ -1,0 +1,51 @@
+# Campfire + LiveKit (SFU and TURN for voice/screen-share rooms).
+#   docker compose up --build
+# Set LIVEKIT_HOST to an address browsers can reach (your LAN IP or domain); default works on this machine only.
+# Open: UDP 7882 (media), TCP 7881 (media fallback), UDP 3478 + 30000-30050 (TURN), TCP 7880 (signaling, proxy it behind TLS for real deployments).
+services:
+  campfire:
+    build: .
+    ports:
+      - "${CAMPFIRE_PORT:-3100}:80"
+    environment:
+      DISABLE_SSL: "true"
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?generate one with: openssl rand -hex 64}
+      LIVEKIT_URL: ws://${LIVEKIT_HOST:-localhost}:7880
+      LIVEKIT_INTERNAL_URL: http://livekit:7880
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-campfire}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?set a random secret of 32+ characters}
+    volumes:
+      - campfire:/rails/storage
+    depends_on:
+      - livekit
+
+  livekit:
+    image: livekit/livekit-server:latest
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+      - "3478:3478/udp"
+      - "30000-30050:30000-30050/udp"
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-campfire}: ${LIVEKIT_API_SECRET}"
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+          node_ip: ${LIVEKIT_HOST:-127.0.0.1}
+        turn:
+          enabled: true
+          domain: ${LIVEKIT_HOST:-localhost}
+          udp_port: 3478
+          relay_range_start: 30000
+          relay_range_end: 30050
+        webhook:
+          api_key: ${LIVEKIT_API_KEY:-campfire}
+          urls:
+            - http://campfire/voice/webhook
+
+volumes:
+  campfire:

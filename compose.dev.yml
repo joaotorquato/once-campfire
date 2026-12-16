@@ -1,0 +1,27 @@
+# Just LiveKit, for developing Campfire on the host (bin/rails s):  docker compose -f compose.dev.yml up
+# Matches the development defaults in app/models/voice.rb.
+services:
+  livekit:
+    image: livekit/livekit-server:latest
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+      - "3478:3478/udp"
+    environment:
+      LIVEKIT_KEYS: "devkey: campfire-dev-secret-change-me-0123456789"
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+          node_ip: 127.0.0.1
+        turn:
+          enabled: true
+          domain: localhost
+          udp_port: 3478
+        webhook:
+          api_key: devkey
+          urls:
+            - http://host.docker.internal:3100/voice/webhook

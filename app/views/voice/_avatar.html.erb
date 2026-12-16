@@ -1,0 +1,1 @@
+<span class="vp__av" style="--h: <%= person[:user_id].to_i * 137 % 360 %>"><%= person[:name].to_s.split.map { it[0] }.first(2).join.upcase %><% if person[:avatar] %><img src="<%= person[:avatar] %>" alt=""><% end %></span>

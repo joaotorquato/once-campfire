@@ -16,9 +16,10 @@ This is a **personal fork** (`joaotorquato/once-campfire`) of `basecamp/once-cam
 
 ## Voice rooms (our feature)
 
-Per-room voice calls with screen sharing, Discord-style: the call persists while navigating between rooms (Dock UI in a `data-turbo-permanent` element in the layout). Audio only by default; watching a stream is opt-in, with full screen.
+Per-room voice calls with screen sharing, Discord-style: the call persists while navigating between rooms (Dock UI in a `data-turbo-permanent` element in the layout). Audio only by default; watching a screen share is opt-in (its tracks are only subscribed while watched), with full screen. The sidebar shows who is in each room's call.
 
-- Signaling: `app/channels/voice_channel.rb` (ActionCable relay). Media is WebRTC mesh P2P (fine up to ~6 people; an SFU such as LiveKit would be needed beyond that). STUN only, no TURN.
-- Client: `app/javascript/models/voice_call.js` (singleton engine), `controllers/voice_ui_controller.js` + `lib/voice/` (Dock view), `controllers/voice_join_controller.js` (room nav button), `assets/stylesheets/voice.css`.
-- Run locally on a non-3000 port: `PORT=3100 DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib bin/rails s -p 3100` (needs `brew install vips`, Redis running).
-- Not yet verified with a real two-browser call (automated Chrome could not establish WebRTC).
+- **Media:** a [LiveKit](https://livekit.io) server (SFU + embedded TURN) runs next to the app: `compose.yml` starts Campfire + LiveKit together; `compose.dev.yml` starts only LiveKit for development on the host. Config via `LIVEKIT_URL` (what browsers use), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, optional `LIVEKIT_INTERNAL_URL`. Development defaults live in `app/models/voice.rb`; without config in production the voice UI is hidden.
+- **Server:** `Voice` (tokens, server API, webhook check), `Rooms::VoicesController` (join token, members only), `Voice::WebhooksController` (LiveKit events → sidebar), `Voice::Presence` + `Voice::PresencesController` (who is in which room; live via the per-room `:voice` Turbo stream).
+- **Client:** `models/voice_call.js` (singleton engine on `livekit-client`, vendored in `vendor/javascript/livekit-client.js`, served as `.js` because Propshaft has no MIME type for `.mjs`), `controllers/voice_ui_controller.js` + `lib/voice/` (Dock), `voice_join_controller.js`, `voice.css`.
+- **Run locally:** `docker compose -f compose.dev.yml up -d`, then `PORT=3100 DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib bin/rails s -p 3100 -b 0.0.0.0` (needs `brew install vips`, Redis; `0.0.0.0` so the LiveKit container can reach the webhook).
+- Verified with two browser tabs against a real LiveKit (join, screen share, watch, presence). Not verified: TURN from outside the LAN, and the production `compose.yml` build.

@@ -94,6 +94,7 @@ Rails.application.routes.draw do
     scope module: "rooms" do
       resource :refresh, only: :show
       resource :involvement, only: %i[ show update ]
+      resource :voice, only: :create
     end
 
     get "@:message_id", to: "rooms#show", as: :at_message
@@ -116,6 +117,9 @@ Rails.application.routes.draw do
   end
 
   resource :unfurl_link, only: :create
+
+  resource :voice_presence, only: :show, controller: "voice/presences"
+  post "voice/webhook", to: "voice/webhooks#create"
 
   get "webmanifest"    => "pwa#manifest"
   get "service-worker" => "pwa#service_worker"

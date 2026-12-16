@@ -12,9 +12,9 @@
   <% end %>
 
   <div class="nav__tools">
-    <span data-controller="voice-join" data-voice-join-name-value="<%= room_display_name(room) %>" class="voice-join">
+    <% if Voice.enabled? %><span data-controller="voice-join" data-voice-join-name-value="<%= room_display_name(room) %>" class="voice-join">
       <button class="btn" data-action="voice-join#join" title="Join voice in this room">🎙<span class="for-screen-reader">Join voice</span></button>
-    </span>
+    </span><% end %>
 
     <%= link_to_edit_room(room) do %>
       <%= image_tag "menu-dots-horizontal.svg", size: 20, aria: { hidden: "true" } %>

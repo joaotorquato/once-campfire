@@ -17,3 +17,4 @@ pin_all_from "app/javascript/helpers", under: "helpers"
 pin_all_from "app/javascript/models", under: "models"
 pin_all_from "vendor/javascript/languages", under: "languages"
 pin "fix-webm-duration" # @1.0.6
+pin "livekit-client", to: "livekit-client.js" # v2, WebRTC client for the LiveKit SFU

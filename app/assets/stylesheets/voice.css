@@ -56,3 +56,133 @@
 
 .voice-join { display: contents; }
 @media (width < 40em) { .vdock { inset: auto 0.5rem 5.5rem 0.5rem; inline-size: auto; }  }
+
+/* ---------- Sidebar presence: who is in each room's call (prototype variants) ---------- */
+.vp { display: none; }
+.vp:not([data-count="0"]) { display: block; flex-basis: 100%; }
+.vp > * { display: none; }
+.vp__av { --s: 1.4rem; position: relative; display: inline-grid; place-items: center; flex: none; inline-size: var(--s); block-size: var(--s); border-radius: 50%; overflow: hidden;
+  background: hsl(var(--h) 45% 38%); color: #fff; font-size: 0.55rem; font-weight: 600; line-height: 1; }
+.vp__av img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.vp__live { padding: 0 0.4em; border-radius: 99px; background: var(--color-negative); color: #fff; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.03em; }
+
+/* 1 — Inline: people listed under the room, Discord channel-tree style */
+html[data-presence="1"] .room:has(.vp:not([data-count="0"])) { flex-wrap: wrap; border-radius: 1rem; row-gap: 0.35rem; align-items: start; padding-block: 0.4rem; }
+html[data-presence="1"] .vp__list {  flex-direction: column; gap: 0.3rem; padding: 0.1rem 0 0.15rem 0.4rem; }
+.vp__person { display: flex; align-items: center; gap: 0.5rem; min-inline-size: 0; font-size: 0.78rem; color: var(--color-text-subtle); }
+.vp__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 2 — Stack: overlapping avatars on the right edge of the pill, no layout shift */
+html[data-presence="2"] .room:has(.vp:not([data-count="0"])) .vp { flex-basis: auto; margin-inline-start: auto; }
+html[data-presence="2"] .vp__stack { display: inline-flex; align-items: center; padding-inline-start: 0.45rem; }
+html[data-presence="2"] .vp__stack .vp__av { margin-inline-start: -0.45rem; box-shadow: 0 0 0 2px var(--color-text-reversed); }
+.vp__more { margin-inline-start: 0.25rem; font-size: 0.7rem; color: var(--color-text-subtle); }
+html[data-presence="2"] .vp__stack .vp__live { margin-inline-start: 0.35rem; }
+
+/* 3 — Spotlight: rooms with a call rise to the top as a highlighted card */
+html[data-presence="3"] .room:has(.vp:not([data-count="0"])) { order: -1; flex-wrap: wrap; border-radius: 1rem; box-shadow: 0 0 0 1.5px var(--color-positive); background: oklch(var(--lch-green) / 0.14); row-gap: 0.2rem; }
+html[data-presence="3"] .vp__summary { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.75rem; color: var(--color-text-subtle); }
+.vp__pulse { inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; background: var(--color-positive); animation: vp-pulse 1.8s ease-out infinite; }
+@keyframes vp-pulse { 0% { box-shadow: 0 0 0 0 oklch(var(--lch-green) / 0.6); } 100% { box-shadow: 0 0 0 0.5rem transparent; } }
+@media (prefers-reduced-motion: reduce) { .vp__pulse { animation: none; } }
+.vp__faces { display: inline-flex; margin-inline-start: 0.2rem; }
+.vp__faces .vp__av { margin-inline-start: -0.4rem; box-shadow: 0 0 0 2px var(--color-bg); }
+html[data-presence="1"] .vp__list, html[data-presence="2"] .vp__stack, html[data-presence="3"] .vp__summary { display: flex; }
+
+/* ---------- Prototype picker (verbatim spec) ---------- */
+.proto-picker {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(10, 10, 10, 0.82);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+    0 8px 24px rgba(0, 0, 0, 0.24),
+    0 2px 6px rgba(0, 0, 0, 0.12);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.proto-picker-highlight {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  will-change: transform;
+}
+
+/* The slide is enabled only after first paint (data-ready), so load doesn't animate. */
+.proto-picker[data-ready] .proto-picker-highlight {
+  transition:
+    transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
+    width 250ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proto-picker[data-ready] .proto-picker-highlight { transition: none; }
+}
+
+.proto-picker-item {
+  position: relative; /* sits above the highlight */
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font: inherit;
+  cursor: pointer;
+  transition: color 150ms ease-out;
+}
+
+.proto-picker-item:hover {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.proto-picker-item:active {
+  transform: scale(0.97);
+}
+
+.proto-picker-item:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.4);
+  outline-offset: 2px;
+}
+
+.proto-picker-item[data-active] {
+  color: #fff;
+}
+
+.proto-picker-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.proto-picker-replay {
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.proto-picker[data-position="top"] {
+  bottom: auto;
+  top: 24px;
+}
+html[data-presence="1"] .room:has(.vp:not([data-count="0"])), html[data-presence="3"] .room:has(.vp:not([data-count="0"])) { inline-size: 100%; }

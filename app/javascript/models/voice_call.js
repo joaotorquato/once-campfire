@@ -1,97 +1,107 @@
-import { cable } from "@hotwired/turbo-rails"
+import { post } from "@rails/request.js"
+import { Room, RoomEvent, Track } from "livekit-client"
 
-const ICE = { iceServers: [ { urls: "stun:stun.l.google.com:19302" } ] }
+const { Microphone, ScreenShare, ScreenShareAudio } = Track.Source
+const isScreen = pub => pub.source === ScreenShare || pub.source === ScreenShareAudio
 
 // One call at a time, shared by every page (Turbo navigation never reloads this module),
-// so the call survives moving between rooms. Views subscribe to "change" / "speaking".
+// so the call survives moving between rooms. Media goes through the LiveKit SFU.
+// Views subscribe to "change" / "speaking" and read participants/watching.
+// Screen shares are opt-in: their tracks are only subscribed while you watch them.
 class VoiceCall extends EventTarget {
   roomId = null
   roomName = ""
   muted = false
-  me = null
-  peers = new Map()   // id -> participant
+  connecting = false
   watching = new Set()
+  #room = null
+  #people = new Map()   // identity -> participant view-model
 
   get joined() { return this.roomId !== null }
-  get participants() { return this.me ? [ this.me, ...this.peers.values() ] : [] }
+  get me() { return this.#room && this.#people.get(this.#room.localParticipant.identity) }
+  get participants() {
+    const me = this.me
+    return me ? [ me, ...[ ...this.#people.values() ].filter(p => p !== me) ] : []
+  }
   get sharing() { return !!this.me?.screen }
 
   async join(roomId, roomName) {
-    if (this.joined) this.leave()
+    if (this.joined) await this.leave()
     this.roomId = roomId
     this.roomName = roomName
     this.muted = false
-    this.id = crypto.randomUUID()
-    this.ctx ||= new AudioContext()
-    this.ctx.resume()
-    this.audioHost ||= Object.assign(document.createElement("div"), { hidden: true })
-    document.body.append(this.audioHost)
+    this.connecting = true
+    this.#changed()
 
     try {
-      this.mic = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const response = await post(`/rooms/${roomId}/voice`, { responseKind: "json" })
+      if (!response.ok) throw new Error("Voice is not available on this server")
+      const { url, token } = await response.json
+
+      const room = new Room({ adaptiveStream: true, dynacast: true })
+      this.#room = room
+      this.audioHost ||= Object.assign(document.createElement("div"), { hidden: true })
+      document.body.append(this.audioHost)
+      this.#bind(room)
+      await room.connect(url, token, { autoSubscribe: false })
+      room.remoteParticipants.forEach(p => this.#add(p))
+      this.#add(room.localParticipant, true)
+      await room.localParticipant.setMicrophoneEnabled(true)
+      room.remoteParticipants.forEach(p => p.trackPublications.forEach(pub => this.#subscribe(pub, p.identity)))
+      // iOS/Safari only allow audio after a gesture
+      room.startAudio().catch(() => {})
     } catch (e) {
-      this.roomId = null
-      alert("Microphone unavailable: " + e.message)
-      return this.#changed()
+      console.error("voice join failed", e)
+      alert("Could not join voice: " + e.message)
+      await this.leave()
+      return
     }
-    this.me = this.#participant(this.id, { id: Current.user.id, name: "You", avatar: null }, true)
-    this.#listen(this.me, this.mic)
-    this.channel = await cable.subscribeTo(
-      { channel: "VoiceChannel", room_id: roomId, peer_id: this.id },
-      { received: this.#received.bind(this) }
-    )
-    this.#send("*", { hello: true })
+    this.connecting = false
     this.#changed()
   }
 
-  leave() {
-    clearInterval(this.meter)
-    this.meter = null
-    this.channel?.unsubscribe()
-    this.channel = null
-    this.peers.forEach(p => { p.pc?.close(); p.audioEl?.remove() })
-    this.peers.clear()
-    this.watching.clear()
-    this.mic?.getTracks().forEach(t => t.stop())
-    this.me?.screen?.getTracks().forEach(t => t.stop())
-    this.mic = this.me = null
+  async leave() {
+    const room = this.#room
+    this.#room = null
     this.roomId = null
+    this.connecting = false
+    this.#people.clear()
+    this.watching.clear()
+    this.audioHost?.replaceChildren()
     if (document.fullscreenElement) document.exitFullscreen()
     this.#changed()
+    await room?.disconnect()
   }
 
-  toggleMute() {
+  async toggleMute() {
     this.muted = !this.muted
-    this.mic?.getAudioTracks().forEach(t => t.enabled = !this.muted)
-    this.me.muted = this.muted
-    this.#send("*", { muted: this.muted })
+    await this.#room.localParticipant.setMicrophoneEnabled(!this.muted)
     this.#changed()
   }
 
   async toggleShare() {
-    if (this.sharing) return this.#stopShare()
-    let stream
+    const local = this.#room.localParticipant
     try {
-      stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
-    } catch { return }
-    stream.getVideoTracks()[0].onended = () => this.#stopShare()
-    this.me.screen = stream
-    this.#send("*", { screen: stream.id })
-    this.peers.forEach(p => this.#addScreen(p))
-    this.#changed()
+      await local.setScreenShareEnabled(!this.sharing, { audio: true })
+    } catch { /* picker dismissed */ }
+    if (!this.sharing) this.watching.delete(this.me.id)
+    this.#refresh(local)
   }
 
   watch(id, on = true) {
+    const p = this.#people.get(id)
+    if (!p) return
     on ? this.watching.add(id) : this.watching.delete(id)
+    p.raw.trackPublications.forEach(pub => isScreen(pub) && !p.self && pub.setSubscribed(on))
     this.#changed()
   }
 
+  // The <video> for someone's screen; the element outlives re-renders so playback never restarts.
   video(p) {
     if (!p.screen) return null
-    if (!p.videoEl) {
-      p.videoEl = Object.assign(document.createElement("video"), { autoplay: true, playsInline: true, muted: !!p.self || !p.screen.getAudioTracks().length })
-    }
-    if (p.videoEl.srcObject !== p.screen) p.videoEl.srcObject = p.screen
+    if (!p.videoEl) p.videoEl = Object.assign(document.createElement("video"), { autoplay: true, playsInline: true, muted: true })
+    const track = p.screen.videoTrack
+    if (track && p.videoEl.srcObject?.getVideoTracks()[0] !== track.mediaStreamTrack) track.attach(p.videoEl)
     return p.videoEl
   }
 
@@ -101,130 +111,66 @@ class VoiceCall extends EventTarget {
 
   // --- internals ---
 
-  #stopShare() {
-    const s = this.me.screen
-    if (!s) return
-    s.getTracks().forEach(t => t.stop())
-    this.me.screen = null
-    this.watching.delete(this.me.id)
-    this.peers.forEach(p => { p.senders.forEach(x => p.pc.removeTrack(x)); p.senders = [] })
-    this.#send("*", { screen: null })
-    this.#changed()
+  #bind(room) {
+    room
+      .on(RoomEvent.ParticipantConnected, p => this.#add(p))
+      .on(RoomEvent.ParticipantDisconnected, p => { this.#people.delete(p.identity); this.watching.delete(p.identity); this.#changed() })
+      .on(RoomEvent.TrackPublished, (pub, p) => { this.#subscribe(pub, p.identity); this.#refresh(p) })
+      .on(RoomEvent.TrackUnpublished, (pub, p) => { if (isScreen(pub)) this.watching.delete(p.identity); this.#refresh(p) })
+      .on(RoomEvent.TrackSubscribed, (track, pub, p) => this.#subscribed(track, pub, p))
+      .on(RoomEvent.TrackUnsubscribed, (track, pub, p) => {
+        const els = track.detach()
+        if (track.kind === Track.Kind.Audio) els.forEach(el => el.remove())
+        this.#refresh(p)
+      })
+      .on(RoomEvent.LocalTrackPublished, (pub, p) => this.#refresh(p))
+      .on(RoomEvent.LocalTrackUnpublished, (pub, p) => this.#refresh(p))
+      .on(RoomEvent.TrackMuted, (pub, p) => this.#refresh(p))
+      .on(RoomEvent.TrackUnmuted, (pub, p) => this.#refresh(p))
+      .on(RoomEvent.ActiveSpeakersChanged, speakers => this.#speaking(speakers))
+      .on(RoomEvent.Disconnected, () => { if (this.#room === room) this.leave() })
   }
 
-  #addScreen(p) {
-    this.me.screen.getTracks().forEach(t => p.senders.push(p.pc.addTrack(t, this.me.screen)))
+  // Voice tracks are always subscribed; screen shares only when watched.
+  #subscribe(pub, identity) {
+    if (pub.source === Microphone) pub.setSubscribed(true)
+    else if (isScreen(pub)) pub.setSubscribed(this.watching.has(identity))
   }
 
-  #participant(id, user, self = false) {
-    return { id, user, self, muted: false, speaking: false, screen: null, screenId: null, senders: [] }
+  #subscribed(track, pub, participant) {
+    if (track.kind === Track.Kind.Audio) this.audioHost.append(track.attach())
+    this.#refresh(participant)
   }
 
-  #received({ event, from, to, user, payload }) {
-    if (event === "self") { Object.assign(this.me.user, user); return this.#changed() }
-    if (!this.channel || from === this.id) return
-    if (event === "leave") return this.#drop(from)
-    if (to !== "*" && to !== this.id) return
-    if (payload.hello) return this.#peer(from, user)           // we are the existing peer: we initiate
-    const p = this.#peer(from, user, false)
-    if (payload.muted !== undefined) { p.muted = payload.muted; this.#changed() }
-    if (payload.screen !== undefined) {
-      p.screenId = payload.screen
-      if (!payload.screen) { p.screen = null; this.watching.delete(p.id) }
-      this.#changed()
-    }
-    // serialize: a candidate must not overtake the offer/answer still being applied
-    if (payload.description || payload.candidate) p.chain = (p.chain || Promise.resolve()).then(() => this.#negotiate(p, payload))
+  #add(raw, self = false) {
+    if (!this.#people.has(raw.identity)) this.#people.set(raw.identity, { id: raw.identity, self, raw, speaking: false })
+    raw.trackPublications.forEach(pub => this.#subscribe(pub, raw.identity))
+    this.#refresh(raw)
   }
 
-  #peer(id, user, initiator = true) {
-    if (this.peers.has(id)) return this.peers.get(id)
-    const p = Object.assign(this.#participant(id, user), { pc: new RTCPeerConnection(ICE), polite: !initiator, making: false })
-    const { pc } = p
-    this.peers.set(id, p)
-    this.mic.getTracks().forEach(t => pc.addTrack(t, this.mic))
-    if (this.muted) this.#send(id, { muted: true })
-    if (this.sharing) { this.#send(id, { screen: this.me.screen.id }); this.#addScreen(p) }
-    pc.onicecandidate = e => e.candidate && this.#send(id, { candidate: e.candidate })
-    pc.onnegotiationneeded = async () => {
-      try {
-        p.making = true
-        await pc.setLocalDescription()
-        this.#send(id, { description: pc.localDescription })
-      } finally { p.making = false }
-    }
-    pc.ontrack = ({ streams: [ stream ] }) => {
-      if (stream.id === p.screenId || stream.getVideoTracks().length) {
-        p.screen = stream
-        stream.onremovetrack = () => { if (!stream.getTracks().length) { p.screen = null; this.#changed() } }
-      } else if (!p.audioEl) {
-        p.audioEl = Object.assign(document.createElement("audio"), { autoplay: true, srcObject: stream })
-        this.audioHost.append(p.audioEl)
-        this.#listen(p, stream)
-      }
-      this.#changed()
-    }
-    pc.onconnectionstatechange = () => pc.connectionState === "failed" && this.#drop(id)
-    this.#changed()
-    return p
-  }
-
-  // "perfect negotiation" pattern
-  async #negotiate(p, { description, candidate }) {
-    const { pc } = p
-    try {
-      if (description) {
-        const collision = description.type === "offer" && (p.making || pc.signalingState !== "stable")
-        if (collision && !p.polite) return
-        await pc.setRemoteDescription(description)
-        if (description.type === "offer") {
-          await pc.setLocalDescription()
-          this.#send(p.id, { description: pc.localDescription })
-        }
-      } else {
-        await pc.addIceCandidate(candidate).catch(() => {})
-      }
-    } catch (e) { console.warn("voice signaling", e) }
-  }
-
-  #drop(id) {
-    const p = this.peers.get(id)
+  // Derive the view-model fields from the SDK participant.
+  #refresh(raw) {
+    const p = this.#people.get(raw.identity)
     if (!p) return
-    p.pc?.close()
-    p.audioEl?.remove()
-    this.peers.delete(id)
-    this.watching.delete(id)
+    const meta = JSON.parse(raw.metadata || "{}")
+    p.user = { id: meta.id, name: raw.name || "Someone", avatar: meta.avatar }
+    p.muted = !raw.isMicrophoneEnabled
+    p.screen = [ ...raw.trackPublications.values() ].find(pub => pub.source === ScreenShare) || null
+    if (!p.screen) p.videoEl = null
     this.#changed()
   }
 
-  #send(to, payload) { this.channel?.perform("signal", { to, payload }) }
-
-  #changed() { this.dispatchEvent(new Event("change")) }
-
-  // Speaking detection: poll an analyser per mic stream.
-  #listen(p, stream) {
-    const analyser = this.ctx.createAnalyser()
-    analyser.fftSize = 512
-    this.ctx.createMediaStreamSource(stream).connect(analyser)
-    p.analyser = analyser
-    p.buf = new Uint8Array(analyser.fftSize)
-    this.meter ||= setInterval(() => this.#meter(), 100)
-  }
-
-  #meter() {
+  #speaking(speakers) {
+    const on = new Set(speakers.map(s => s.identity))
     let changed = false
-    for (const p of this.participants) {
-      if (!p.analyser) continue
-      p.analyser.getByteTimeDomainData(p.buf)
-      let sum = 0
-      for (const v of p.buf) sum += ((v - 128) / 128) ** 2
-      const on = !p.muted && Math.sqrt(sum / p.buf.length) > 0.03
-      if (on) p.hold = Date.now() + 300
-      const speaking = on || (p.hold || 0) > Date.now()
+    for (const p of this.#people.values()) {
+      const speaking = on.has(p.id) && !p.muted
       if (speaking !== p.speaking) { p.speaking = speaking; changed = true }
     }
     if (changed) this.dispatchEvent(new Event("speaking"))
   }
+
+  #changed() { this.dispatchEvent(new Event("change")) }
 }
 
 export default new VoiceCall()
