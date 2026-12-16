@@ -9,7 +9,8 @@
       data-action="rooms-list:unread@window->badge-dot#update rooms-list:read@window->badge-dot#update turbo:submit-start->turbo-frame#unpermanize">
     <turbo-frame id="direct_rooms_control" target="_top">
       <div class="directs gap overflow-x overflow-hide-scrollbar">
-        <%= link_to new_rooms_direct_path, class: "direct direct__new", data: { turbo_frame: "_self" } do %>
+        <%= link_to new_rooms_direct_path, class: "direct direct__new",
+              data: { turbo_frame: "_self", controller: "hotkey", action: "keydown.ctrl+k@window->hotkey#click keydown.meta+k@window->hotkey#click" } do %>
           <span class="avatar avatar--icon">
             <%= image_tag "messages-add.svg", size: 20, aria: { hidden: "true" }, class: "colorize--black" %>
           </span>
