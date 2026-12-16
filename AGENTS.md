@@ -9,9 +9,24 @@ Release from `main` with `bin/release <version>`. Then update the version and ch
 This is a **personal fork** (`joaotorquato/once-campfire`) of `basecamp/once-campfire`. It is not a contribution to upstream.
 
 - **Never open PRs, issues or pushes against `basecamp/once-campfire`.** `origin` is the fork, `upstream` is the original (fetch only). `gh` default repo is set to the fork; PRs always target the fork's `custom`.
-- **Stay current with upstream, own work on top.** Branch layout and sync steps are in `CLAUDE.md` (`main` mirrors upstream; our work lives on `custom`).
+- **Stay current with upstream, own work on top.** Branch layout and sync steps are in "Branch strategy" below (`main` mirrors upstream; our work lives on `custom`).
 - **Keep our diff small and additive** so upstream merges stay painless: prefer new files (`voice_*`, `lib/voice/`, `voice.css`) over rewriting upstream ones; touch upstream files only for hooks (layout, room nav, importmap). Don't reformat or refactor upstream code.
 - Resolve upstream conflicts in favor of upstream, then re-apply our hook.
+
+## Branch strategy
+
+```
+upstream/main ──► main (mirror of upstream, fast-forward only)
+                    └─► custom (main + all our work; the branch we run and develop on)
+                          └─► feat/*  (e.g. voice-rooms)
+```
+
+- **`main` is a pure mirror of `upstream/main`.** Never commit to it. Update with `git fetch upstream && git switch main && git merge --ff-only upstream/main`.
+- **`custom` is our main branch.** All finished work lands here; PRs on the fork target `custom`, not `main`.
+- **New work:** `git switch -c feat/<name> custom`. Land it with `git merge --squash` (or `--ff-only`) so `custom` stays linear.
+- **Syncing upstream** (whenever upstream changes): update `main` as above, then `git switch custom && git rebase main`, then `git push --force-with-lease origin custom`. Rebase any open `feat/*` onto `custom` afterwards. Take a backup first for big syncs: `git branch backup-pre-rebase`.
+- `git config rerere.enabled true` so repeated conflict resolutions are remembered.
+- Never push to or open PRs against `upstream` (see above).
 
 ## Voice rooms (our feature)
 
