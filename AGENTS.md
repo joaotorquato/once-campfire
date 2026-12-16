@@ -16,7 +16,7 @@ This is a **personal fork** (`joaotorquato/once-campfire`) of `basecamp/once-cam
 
 ## Voice rooms (our feature)
 
-Per-room voice calls with screen sharing, Discord-style: the call persists while navigating between rooms (Dock UI in a `data-turbo-permanent` element in the layout). Audio only by default; watching a screen share is opt-in (its tracks are only subscribed while watched), with full screen. The sidebar shows who is in each room's call (rooms with a call rise to the top as a green card) with a voice button next to each room.
+Per-room voice calls with screen sharing, Discord-style: the call persists while navigating between rooms (Dock UI in a `data-turbo-permanent` element in the layout). Audio only by default; watching a screen share is opt-in (its tracks are only subscribed while watched), with full screen. The sidebar shows who is in each room's call (rooms with a call rise to the top as a green card) with a voice button next to each room (revealed on hover, always visible for active calls and on touch).
 
 - **Media:** a [LiveKit](https://livekit.io) server (SFU + embedded TURN) runs next to the app: `compose.yml` starts Campfire + LiveKit together; `compose.dev.yml` starts only LiveKit for development on the host. Config via `LIVEKIT_URL` (what browsers use), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, optional `LIVEKIT_INTERNAL_URL`. Development defaults live in `app/models/voice.rb`; without config in production the voice UI is hidden.
 - **Server:** `Voice` (tokens, server API, webhook check), `Rooms::VoicesController` (join token, members only), `Voice::WebhooksController` (LiveKit events → sidebar), `Voice::Presence` + `Voice::PresencesController` (who is in which room; live via the per-room `:voice` Turbo stream).
