@@ -22,10 +22,11 @@ class JoiningVoiceTest < ApplicationSystemTestCase
 
     within("##{dom_id(rooms(:designers), :list)}") do
       find(".room").hover
-      accept_alert(/Could not join voice/) { find(".room-row__voice").click }
+      find(".room-row__voice").click
     end
 
-    assert_no_selector "#voice", visible: true
+    assert_selector "#voice .vd-notice", text: "Could not join voice" # on screen, not a browser alert
+    assert_no_selector "[data-voice-state]"
     assert_no_selector "##{dom_id(rooms(:designers), :list)}[data-voice-connected]"
   end
 end

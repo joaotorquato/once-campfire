@@ -28,9 +28,9 @@ export const mutedBadge = p => p.muted ? `<span class="vmuted" title="Muted">${I
 // Mic / share / leave buttons, same behaviour in every variant.
 export function controls(call, { leave = true } = {}) {
   return `
-    <button class="vbtn ${call.muted ? "is-off" : ""}" data-act="mute" title="${call.muted ? "Unmute" : "Mute"}">${call.muted ? I.micOff : I.mic}</button>
-    <button class="vbtn ${call.sharing ? "is-on" : ""}" data-act="share" title="${call.sharing ? "Stop sharing" : "Share your screen"}">${I.screen}</button>
-    ${leave ? `<button class="vbtn vbtn--danger" data-act="leave" title="Disconnect">${I.leave}</button>` : ""}`
+    <button class="vbtn ${call.muted ? "is-off" : ""}" data-act="mute" aria-pressed="${call.muted}" aria-label="${call.muted ? "Unmute" : "Mute"}" title="${call.muted ? "Unmute" : "Mute"}">${call.muted ? I.micOff : I.mic}</button>
+    ${call.canShare ? `<button class="vbtn ${call.sharing ? "is-on" : ""}" data-act="share" aria-pressed="${call.sharing}" title="${call.sharing ? "Stop sharing" : "Share your screen"}">${I.screen}</button>` : ""}
+    ${leave ? `<button class="vbtn vbtn--danger" data-act="leave" aria-label="Disconnect" title="Disconnect">${I.leave}</button>` : ""}`
 }
 
 export const watchingList = call => call.participants.filter(p => p.screen && call.watching.has(p.id))

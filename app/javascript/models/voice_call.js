@@ -1,5 +1,5 @@
 import { post } from "@rails/request.js"
-import { Room, RoomEvent, Track } from "livekit-client"
+import { DisconnectReason, Room, RoomEvent, Track } from "livekit-client"
 
 const { Microphone, ScreenShare, ScreenShareAudio } = Track.Source
 const isScreen = pub => pub.source === ScreenShare || pub.source === ScreenShareAudio
@@ -13,16 +13,21 @@ class VoiceCall extends EventTarget {
   roomName = ""
   muted = false
   connecting = false
+  reconnecting = false
+  notice = null          // what the person should be told on screen (the dock shows it), instead of an alert()
   watching = new Set()
   #room = null
   #people = new Map()   // identity -> participant view-model
 
   get joined() { return this.roomId !== null }
   get me() { return this.#room && this.#people.get(this.#room.localParticipant.identity) }
+  // Yourself first. The same person in a second tab is a second participant in the call, but not someone else to show.
   get participants() {
     const me = this.me
-    return me ? [ me, ...[ ...this.#people.values() ].filter(p => p !== me) ] : []
+    return me ? [ me, ...[ ...this.#people.values() ].filter(p => p !== me && !this.#isMe(p.raw)) ] : []
   }
+  // Phones don't offer screen capture, and a share button that always fails is worse than none.
+  get canShare() { return !!navigator.mediaDevices?.getDisplayMedia }
   get sharing() { return !!this.me?.screen }
 
   async join(roomId, roomName) {
@@ -31,6 +36,8 @@ class VoiceCall extends EventTarget {
     this.roomName = roomName
     this.muted = false
     this.connecting = true
+    this.reconnecting = false
+    this.notice = null
     this.#changed()
 
     try {
@@ -52,11 +59,22 @@ class VoiceCall extends EventTarget {
       room.startAudio().catch(() => {})
     } catch (e) {
       console.error("voice join failed", e)
-      alert("Could not join voice: " + e.message)
+      const reason = e.name === "NotAllowedError" ? "The browser blocked the microphone. Allow it for this site and try again." : e.message
       await this.leave()
+      this.tell(`Could not join voice: ${reason}`)
       return
     }
     this.connecting = false
+    this.#changed()
+  }
+
+  tell(message) {
+    this.notice = message
+    this.#changed()
+  }
+
+  dismissNotice() {
+    this.notice = null
     this.#changed()
   }
 
@@ -65,6 +83,7 @@ class VoiceCall extends EventTarget {
     this.#room = null
     this.roomId = null
     this.connecting = false
+    this.reconnecting = false
     this.#people.clear()
     this.watching.clear()
     this.audioHost?.replaceChildren()
@@ -128,11 +147,25 @@ class VoiceCall extends EventTarget {
       .on(RoomEvent.TrackMuted, (pub, p) => this.#refresh(p))
       .on(RoomEvent.TrackUnmuted, (pub, p) => this.#refresh(p))
       .on(RoomEvent.ActiveSpeakersChanged, speakers => this.#speaking(speakers))
-      .on(RoomEvent.Disconnected, () => { if (this.#room === room) this.leave() })
+      .on(RoomEvent.Reconnecting, () => { this.reconnecting = true; this.#changed() })
+      .on(RoomEvent.Reconnected, () => { this.reconnecting = false; this.#changed() })
+      .on(RoomEvent.Disconnected, reason => {
+        if (this.#room !== room) return
+        // The server took us out (the membership of the room was revoked): say so, rather than just vanishing
+        const removed = reason === DisconnectReason.PARTICIPANT_REMOVED
+        this.leave().then(() => removed && this.tell("You were removed from the call because you're no longer in this room."))
+      })
   }
 
-  // Voice tracks are always subscribed; screen shares only when watched.
+  #isMe(raw) {
+    const mine = this.#room && JSON.parse(this.#room.localParticipant.metadata || "{}").id
+    return !!mine && raw !== this.#room.localParticipant && JSON.parse(raw.metadata || "{}").id === mine
+  }
+
+  // Voice tracks are always subscribed (not your own, from another tab: it would be your voice back, late); screen shares only when watched.
   #subscribe(pub, identity) {
+    const raw = this.#people.get(identity)?.raw || this.#room?.remoteParticipants.get(identity)
+    if (raw && this.#isMe(raw)) return
     if (pub.source === Microphone) pub.setSubscribed(true)
     else if (isScreen(pub)) pub.setSubscribed(this.watching.has(identity))
   }

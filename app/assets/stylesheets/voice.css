@@ -91,3 +91,10 @@
 .room-row:has(.vp:not([data-count="0"])) > .room-row__voice, .room-row[data-voice-connected] > .room-row__voice { opacity: 1; }
 @media (hover: none) { .room-row__voice { opacity: 1; } }
 .room .vp__av img, .room-row .vp__av img { filter: none; } /* icons inside buttons are inverted in dark mode; avatars are not icons */
+
+/* Something the call has to tell you (it replaces alert()): on screen, in the dock, until dismissed */
+.vd-notice { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border-radius: 0.6rem; background: var(--color-negative); color: #fff; font-size: 0.85rem; }
+.vd-notice > span { flex: 1; }
+.vd-live.is-reconnecting { background: var(--color-negative); animation: vd-blink 1s ease-in-out infinite; }
+@keyframes vd-blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .vd-live.is-reconnecting { animation: none; } }
