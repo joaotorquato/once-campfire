@@ -1,6 +1,7 @@
 <%= turbo_frame_tag "thread" do %>
-  <aside class="thread" data-controller="thread" data-action="keydown.esc->thread#close">
-    <%= turbo_stream_from @message, :thread %>
+  <aside class="thread" data-controller="thread" data-action="keydown.esc->thread#close keydown.up->thread#isolateArrowUp">
+    <div class="thread__resize" role="separator" aria-orientation="vertical" aria-label="Resize thread" tabindex="0" title="Drag to resize, double-click to reset"
+        data-action="pointerdown->thread#startResize dblclick->thread#resetWidth keydown->thread#resizeByKeyboard"></div>
 
     <header class="thread__header">
       <h2>Thread</h2>
@@ -10,22 +11,30 @@
       </button>
     </header>
 
-    <div class="thread__list" data-thread-target="list">
+    <%# The room's message list and composer, scoped to this thread. %>
+    <div id="<%= dom_id(@message, :thread_area) %>" class="thread__area" data-thread-target="area"
+        data-controller="messages"
+        data-action="turbo:before-stream-render@document->messages#beforeStreamRender keydown.up->messages#editMyLastMessage"
+        data-messages-first-of-day-class="message--first-of-day"
+        data-messages-formatted-class="message--formatted"
+        data-messages-me-class="message--me"
+        data-messages-mentioned-class="message--mentioned"
+        data-messages-threaded-class="message--threaded"
+        data-messages-page-url-value="<%= room_messages_url(@room, parent_id: @message.id) %>"
+        data-messages-composer-value="#<%= dom_id(@message, :thread_composer) %>">
+      <%= render "messages/template" %>
+      <%= render "messages/actions_menu_template", room: @room %>
+
       <%= render "messages/threads/message", message: @message %>
-      <p class="thread__separator"><span>Replies</span></p>
-      <div id="<%= dom_id(@message, :thread_replies) %>" class="thread__replies">
-        <%= render partial: "messages/threads/message", collection: @replies, as: :message %>
+
+      <div id="<%= dom_id(@message, :thread_messages) %>" class="messages thread__messages" data-messages-target="messages">
+        <%= render partial: "messages/message", collection: @replies, cached: ->(message) { message_fragment_cache_key(message) } %>
       </div>
+
+      <%= button_to_jump_to_newest_message %>
+      <%= render "messages/threads/composer", room: @room, parent: @message %>
     </div>
 
-    <%= form_with model: Message.new, url: room_messages_path(@room), class: "thread__composer input", data: { action: "turbo:submit-end->thread#sent", thread_target: "form" } do |form| %>
-      <%= form.hidden_field :parent_id, value: @message.id %>
-      <%= form.text_area :plain_body, rows: 1, placeholder: "Reply in thread", required: true, autofocus: true,
-            aria: { label: "Reply in thread" }, data: { thread_target: "text", action: "keydown->thread#submitOnEnter" } %>
-      <button type="submit" class="btn btn--reversed">
-        <%= image_tag "arrow-up.svg", size: 20, aria: { hidden: "true" } %>
-        <span class="for-screen-reader">Send reply</span>
-      </button>
-    <% end %>
+    <%= turbo_stream_from @message, :thread %>
   </aside>
 <% end %>

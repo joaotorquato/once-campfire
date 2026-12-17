@@ -27,12 +27,12 @@ class MessagesController < ApplicationController
   def create
     set_room
     @message = @room.messages.create_with_attachment!(message_params)
-    return create_reply if @message.reply?
-
     @message.association(:boosts).target = []
 
     # Both deliveries contain the same token-free, viewer-independent markup.
     @message_html = render_to_string partial: "messages/message", formats: :html, locals: { message: @message }
+    return create_reply if @message.reply?
+
     @message.broadcast_create(html: @message_html)
     deliver_webhooks_to_bots
   rescue ActiveRecord::RecordNotFound
@@ -50,7 +50,7 @@ class MessagesController < ApplicationController
   def update
     @message.update!(message_params)
 
-    @message.broadcast_replace_to @room, :messages, target: [ @message, :presentation ], partial: "messages/presentation", attributes: { maintain_scroll: true }
+    @message.broadcast_replace_to *@message.broadcast_streamables, target: [ @message, :presentation ], partial: "messages/presentation", attributes: { maintain_scroll: true }
 
     respond_to do |format|
       format.html { redirect_to room_message_url(@room, @message) }
@@ -61,6 +61,7 @@ class MessagesController < ApplicationController
   def destroy
     @message.destroy
     @message.broadcast_remove
+    broadcast_thread_chip(@message.parent.reload) if @message.reply?
   end
 
   private
@@ -74,33 +75,37 @@ class MessagesController < ApplicationController
 
 
     def find_paged_messages
+      # The thread panel pages through its replies, the room through its root messages.
+      scope = params[:parent_id].present? ? @room.messages.where(parent_id: params[:parent_id]) : @room.messages.roots
+
       case
       when params[:before].present?
-        @room.messages.roots.with_presentation.page_before(@room.messages.find(params[:before]))
+        scope.with_presentation.page_before(@room.messages.find(params[:before]))
       when params[:after].present?
-        @room.messages.roots.with_presentation.page_after(@room.messages.find(params[:after]))
+        scope.with_presentation.page_after(@room.messages.find(params[:after]))
       else
-        @room.messages.roots.with_presentation.last_page
+        scope.with_presentation.last_page
       end
     end
 
 
     def message_params
-      permitted = params.require(:message).permit(:body, :plain_body, :attachment, :client_message_id, :parent_id)
-      # The thread composer is a plain textarea: store it as escaped paragraphs.
-      permitted[:body] = helpers.simple_format(ERB::Util.html_escape(permitted.delete(:plain_body))) if permitted.key?(:plain_body)
-      permitted
+      params.require(:message).permit(:body, :attachment, :client_message_id, :parent_id)
     end
 
     # Replies live in their thread: not in the room timeline, no unread fan-out.
     def create_reply
-      reply = @message
-      parent = reply.parent
-      reply_html = render_to_string partial: "messages/threads/message", formats: :html, locals: { message: reply }
-      reply.broadcast_append_to parent, :thread, target: helpers.dom_id(parent, :thread_replies), html: reply_html
-      parent.broadcast_replace_to @room, :messages, target: helpers.dom_id(parent, :thread_chip), partial: "messages/thread_chip", locals: { message: parent }
+      parent = @message.parent
+      target = helpers.dom_id(parent, :thread_messages)
+
+      @message.broadcast_append_to parent, :thread, target: target, html: @message_html
+      broadcast_thread_chip(parent)
       deliver_webhooks_to_bots
-      head :no_content
+      render turbo_stream: turbo_stream.append(target, @message_html)
+    end
+
+    def broadcast_thread_chip(parent)
+      parent.broadcast_replace_to @room, :messages, target: helpers.dom_id(parent, :thread_chip), partial: "messages/thread_chip", locals: { message: parent }
     end
 
 

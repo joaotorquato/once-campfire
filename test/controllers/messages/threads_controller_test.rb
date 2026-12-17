@@ -7,27 +7,39 @@ class Messages::ThreadsControllerTest < ActionDispatch::IntegrationTest
     @parent = messages(:first)
   end
 
-  test "show renders the parent and its replies" do
+  test "show renders the parent, its replies as regular messages and a composer for the thread" do
     reply = @room.messages.create!(body: "In the thread", parent: @parent, creator: users(:jason))
 
     get room_message_thread_url(@room, @parent)
 
     assert_response :success
     assert_select "turbo-frame#thread"
-    assert_select "##{dom_id(reply, :thread)}"
+    assert_select "##{dom_id(@parent, :thread_messages)} ##{dom_id(reply)}.message"
+    assert_select "form##{dom_id(@parent, :thread_composer)} input[name='message[parent_id]'][value='#{@parent.id}']"
+    assert_select "form##{dom_id(@parent, :thread_composer)} [data-composer-target='text']"
+    assert_select "##{dom_id(@parent, :thread_area)}[data-messages-page-url-value*='parent_id=#{@parent.id}']"
   end
 
   test "a reply posted from the panel stays out of the room timeline" do
     assert_difference -> { @parent.reload.replies_count }, +1 do
-      post room_messages_url(@room), params: { message: { plain_body: "Hi <b>there</b>", parent_id: @parent.id } }
+      post room_messages_url(@room), params: { message: { body: "<p>Hi there</p>", parent_id: @parent.id, client_message_id: "c1" } }, as: :turbo_stream
     end
-    assert_response :no_content
-
-    reply = @parent.replies.last
-    assert_equal "<p>Hi &lt;b&gt;there&lt;/b&gt;</p>", reply.body.body.to_html
+    assert_response :success
+    assert_match dom_id(@parent, :thread_messages), response.body
 
     get room_messages_url(@room)
-    assert_no_match "Hi &lt;b&gt;there", response.body
+    assert_no_match "Hi there", response.body
+  end
+
+  test "the panel pages through the replies of its thread only" do
+    reply = @room.messages.create!(body: "reply", parent: @parent, creator: users(:jason))
+
+    get room_messages_url(@room, parent_id: @parent.id)
+    assert_select "##{dom_id(reply)}"
+    assert_select "##{dom_id(@parent)}", 0
+
+    get room_messages_url(@room)
+    assert_select "##{dom_id(reply)}", 0
   end
 
   test "replies can only target a root message of the same room" do
@@ -49,5 +61,50 @@ class Messages::ThreadsControllerTest < ActionDispatch::IntegrationTest
     get room_url(@room)
     assert_select "#message_#{@parent.id} .thread-chip .thread-chip__avatar", 2
     assert_select "#message_#{@parent.id} .thread-chip__last"
+  end
+
+  test "the author edits a reply" do
+    reply = @room.messages.create!(body: "old", parent: @parent, creator: users(:david))
+
+    patch room_message_url(@room, reply), params: { message: { body: "<p>new</p>" } }
+    assert_equal "<p>new</p>", reply.reload.body.body.to_html
+  end
+
+  test "deleting a reply updates the thread count" do
+    reply = @room.messages.create!(body: "bye", parent: @parent, creator: users(:david))
+
+    assert_difference -> { @parent.reload.replies_count }, -1 do
+      delete room_message_url(@room, reply), as: :turbo_stream
+    end
+    assert_not Message.exists?(reply.id)
+  end
+
+  test "only the author or an administrator can change a reply" do
+    reply = @room.messages.create!(body: "mine", parent: @parent, creator: users(:jason))
+    sign_in :kevin
+
+    patch room_message_url(@room, reply), params: { message: { body: "hacked" } }
+    assert_response :forbidden
+    delete room_message_url(@room, reply)
+    assert_response :forbidden
+  end
+
+  test "a link to a reply opens the room at its message with the thread panel" do
+    reply = @room.messages.create!(body: "find me", parent: @parent, creator: users(:jason))
+
+    get room_at_message_url(@room, reply)
+
+    assert_response :success
+    assert_select "turbo-frame#thread[src='#{room_message_thread_path(@room, @parent)}']"
+  end
+
+  test "search finds replies and links to them" do
+    reply = @room.messages.create!(body: "a needleword in a thread", parent: @parent, creator: users(:jason))
+
+    get searches_url(q: "needleword")
+
+    assert_response :success
+    assert_select "##{dom_id(reply)}"
+    assert_select "##{dom_id(reply)} a[href='#{room_at_message_path(@room, reply)}']"
   end
 end

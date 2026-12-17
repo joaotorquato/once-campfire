@@ -9,7 +9,7 @@ const PREVIOUS_MESSAGE_TIMEOUT = 10_000
 export default class extends Controller {
   static classes = ["toolbar"]
   static targets = [ "audioFileTemplate", "clientid", "fields", "fileList", "text" ]
-  static values = { roomId: Number, maxAttachmentSize: Number, maxAttachmentSizeLabel: String }
+  static values = { roomId: Number, draftKey: String, maxAttachmentSize: Number, maxAttachmentSizeLabel: String }
   static outlets = [ "audio-recorder", "messages" ]
 
   #files = []
@@ -127,7 +127,7 @@ export default class extends Controller {
   }
 
   get #draftKey() {
-    return `composer-draft-${this.roomIdValue}`
+    return this.draftKeyValue || `composer-draft-${this.roomIdValue}`
   }
 
   get #usingTouchDevice() {
@@ -213,7 +213,7 @@ export default class extends Controller {
   }
 
   async #uploadFile(file, clientMessageId) {
-    const uploader = new FileUploader(file, this.element.action, clientMessageId, this.#uploadProgress.bind(this))
+    const uploader = new FileUploader(file, this.element.action, clientMessageId, this.#uploadProgress.bind(this), this.#extraFields)
 
     await this.messagesOutlet.insertPendingMessage(clientMessageId, this.#pendingUploadProgress(file.name))
     await uploader.upload().then(
@@ -225,6 +225,11 @@ export default class extends Controller {
   #uploadProgress(percent, clientMessageId, file) {
     const body = this.#pendingUploadProgress(file.name, percent)
     this.messagesOutlet.updatePendingMessage(clientMessageId, body)
+  }
+
+  // Hidden message[...] inputs besides the body (a thread's parent_id) must travel with uploaded files too.
+  get #extraFields() {
+    return [ ...this.element.querySelectorAll("input[type=hidden][name^='message[parent_id']") ].map(input => [ input.name, input.value ])
   }
 
   #generateClientId() {

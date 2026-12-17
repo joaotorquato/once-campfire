@@ -93,7 +93,7 @@ module Message::PlayableVideo
       end
 
       with_lock { playable_video.attach blob }
-      broadcast_replace_to room, :messages, target: [ self, :presentation ], partial: "messages/presentation",
+      broadcast_replace_to *broadcast_streamables, target: [ self, :presentation ], partial: "messages/presentation",
         attributes: { maintain_scroll: true }
     rescue ActiveRecord::RecordNotFound
       blob.purge

@@ -4,11 +4,11 @@
   border-radius: 2em;
   color: var(--color-link);
   display: inline-flex;
-  font-size: 0.85em;
+  font-size: 0.68em; /* 0.85em, with the rest of the message chrome at 80% (tight-messages.css) */
   text-decoration: none;
-  gap: 0.4em;
-  margin-block-start: 0.4em;
-  padding: 0.2em 0.7em;
+  gap: 0.32em;
+  margin-block-start: 0.32em;
+  padding: 0.16em 0.56em;
 
   &:hover { background-color: var(--color-selected); }
 }
@@ -19,7 +19,7 @@
   border-inline-start: 1px solid var(--color-border-dark);
   display: flex;
   flex-direction: column;
-  inline-size: var(--sidebar-width);
+  inline-size: var(--thread-width, var(--sidebar-width));
   inset-block: 0;
   inset-inline-end: 0;
   position: fixed;
@@ -30,69 +30,66 @@
   }
 }
 
+/* Drag handle on the left edge */
+.thread__resize {
+  cursor: col-resize;
+  inline-size: 10px;
+  inset-block: 0;
+  inset-inline-start: -5px;
+  position: absolute;
+  touch-action: none;
+  z-index: 1;
+
+  &:hover, &:focus-visible, &:active { background: color-mix(in oklch, var(--color-link) 40%, transparent); }
+
+  @media (width < 40em) { display: none; }
+}
+
 .thread__header {
   align-items: center;
   border-block-end: 1px solid var(--color-border);
   display: flex;
+  flex: none;
   justify-content: space-between;
-  padding: 0.9em 1.2em;
+  padding: 0.72em 0.96em;
 
   h2 { font-size: 1em; margin: 0; }
 }
 
-.thread__list {
-  display: grid;
-  flex: 1;
-  grid-auto-rows: min-content;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  row-gap: 1em;
-  padding-block: 1em;
-}
-
-.thread__replies {
-  display: grid;
-  row-gap: 1em;
-}
-
-.thread__separator {
-  align-items: center;
-  color: var(--color-text-subtle);
+/* The room's message list and composer, inside the panel */
+.thread__area {
   display: flex;
-  font-size: 0.8em;
-  gap: 0.8em;
-  margin: 0;
-  padding-inline: 1em;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  position: relative;
 
-  &::before, &::after { border-block-start: 1px solid var(--color-border-dark); content: ""; flex: 1; }
+  .message-area__return-to-latest { inset-block-end: calc(var(--thread-composer-size, 7em) + 0.5em); }
 }
 
-.thread__message {
+.thread__parent {
   --avatar-size: 3.4ch;
 
+  border-block-end: 1px solid var(--color-border);
+  flex: none;
   grid-auto-columns: var(--avatar-size) 1fr;
   grid-template-areas: "avatar body";
-  padding-inline: 1em;
+  max-block-size: 30%;
+  overflow-y: auto;
+  padding-block: 0.8em;
+  padding-inline: 0.8em;
 
   .message__body { max-inline-size: none; }
   .message__permalink { margin-inline-start: 0.6ch; }
 }
 
-.thread__composer {
-  align-items: flex-end;
-  display: flex;
-  gap: 0.5em;
-  margin: 1em;
+/* No bottom padding: a sticky bottom edge is measured from the scrollport, so padding would lift the blur off the composer. */
+.thread__messages {
+  padding-block: 1em 0;
+}
 
-  textarea {
-    color: var(--color-text);
-    field-sizing: content;
-    flex: 1;
-    max-block-size: 8em;
-    min-inline-size: 0;
-    outline: 0;
-    resize: none;
-  }
+.thread__composer {
+  padding-inline: 1em;
 }
 
 @keyframes thread-slide {
@@ -104,7 +101,8 @@
 }
 
 /* "Reply in thread" button among the message actions: shown on hover like the options button. */
-.message__thread-btn {
+.message__thread-btn,
+.message__reply-btn {
   @media (hover: hover) and (pointer: fine) {
     opacity: 0;
     transition: opacity 150ms ease-in-out;
@@ -133,4 +131,58 @@
 .thread-chip__last {
   color: var(--color-text-subtle);
   font-size: 0.9em;
+}
+
+
+/* The panel is narrow: the text gets the full width on top, the icons sit in a row below it. */
+.thread__composer .composer__input > .flex {
+  flex-wrap: wrap;
+
+  > .flex-item-grow { flex: 1 1 100%; order: -1; }
+  > .composer__input-hint { margin-inline-end: auto; }
+}
+
+/* The composer floats over the end of the list, like the room's footer composer, with the same blur behind it
+   (see #main-content:has(#footer .composer) .messages in layout.css). Its height is published by thread_controller.js. */
+.thread__composer {
+  inset: auto 0 0 0;
+  position: absolute;
+  z-index: 2;
+}
+
+/* Same selector prefix as the room rule so ours wins (it also matches the thread, being inside #main-content). */
+#main-content:has(#footer .composer) .thread .messages {
+  --footer-size: var(--thread-composer-size, 7em);
+  --input-top: calc(var(--block-space-half) + var(--block-space));
+  --input-middle: calc(var(--input-top) + var(--btn-size) / 2);
+
+  &::before,
+  &::after {
+    block-size: var(--footer-size);
+    content: "";
+    grid-column: 1 / -1;
+    inset-block-end: 0;
+    pointer-events: none;
+    position: sticky;
+    z-index: 1;
+  }
+
+  &::before {
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+    margin-block-end: calc(var(--footer-size) * -1);
+    -webkit-mask-image: linear-gradient(to bottom, oklch(0% 0 0 / 0.05), oklch(0% 0 0 / 0.8) var(--input-top), black var(--input-middle));
+    mask-image: linear-gradient(to bottom, oklch(0% 0 0 / 0.05), oklch(0% 0 0 / 0.8) var(--input-top), black var(--input-middle));
+    order: 1;
+  }
+
+  &::after {
+    background: linear-gradient(to bottom,
+      oklch(var(--lch-white) / 0),
+      oklch(var(--lch-white) / 0.035) 0.25rem,
+      oklch(var(--lch-white) / 0.56) calc(var(--input-top) + 0.25rem),
+      oklch(var(--lch-white) / 0.7) var(--input-middle));
+    margin-block-start: calc(var(--message-space) * -1);
+    order: 2;
+  }
 }

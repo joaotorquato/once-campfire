@@ -22,6 +22,6 @@
   <%= button_to_jump_to_newest_message %>
 <% end %>
 
-<%= turbo_frame_tag "thread" %>
+<%= turbo_frame_tag "thread", src: (room_message_thread_path(@room, @thread_parent) if @thread_parent) %>
 
 <%= render "rooms/show/composer", room: @room %>

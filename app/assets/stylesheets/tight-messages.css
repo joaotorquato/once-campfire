@@ -1,0 +1,47 @@
+/* Denser messages, to fit more on screen: everything around the text is 80% of upstream's (spacing, padding, avatar,
+   author, time, day separator); the message text keeps its size. Loaded after messages.css, same specificity. */
+.messages {
+  --message-space: 1.06em; /* 1.33em */
+  --message-row-gap: 0.08em; /* 0.1em */
+}
+
+.message {
+  --content-padding-block: 0.53rem; /* 0.66rem */
+  --content-padding-inline: calc(var(--inline-space) * 1.2); /* 1.5 */
+
+  padding-inline: calc((var(--inline-space) + 1vw) * 0.8);
+}
+
+.message__avatar {
+  --avatar-size: 2.8ch; /* 3.5ch */
+}
+
+.message__body-content {
+  border-radius: 0.53em; /* 0.66em */
+}
+
+.message__author,
+.message__permalink {
+  font-size: 0.64rem; /* 0.8rem */
+}
+
+.message__day-separator {
+  font-size: 0.64rem; /* 0.8rem */
+
+  time,
+  span {
+    padding: 0.53em 1.86ch; /* 0.66em 2.33ch */
+  }
+}
+
+/* Sent in the same minute as the message before it (see MessageFormatter): no time. When the author is hidden too
+   (threaded), the whole heading goes; below 40em it stays because it holds the message options button. */
+.message--same-minute .message__permalink {
+  display: none;
+}
+
+@media (width >= 40em) {
+  .message--same-minute.message--threaded .message__meta {
+    display: none;
+  }
+}

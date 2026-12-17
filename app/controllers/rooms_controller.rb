@@ -50,6 +50,12 @@ class RoomsController < ApplicationController
     def find_messages
       messages = @room.messages.roots.with_presentation
 
+      # A link to a reply (search results) shows its thread next to the message it belongs to.
+      if params[:message_id].present? && (reply = @room.messages.where.not(parent_id: nil).find_by(id: params[:message_id]))
+        @thread_parent = reply.parent
+        params[:message_id] = reply.parent_id
+      end
+
       if params[:message_id].present? && (show_first_message = messages.find_by(id: params[:message_id]))
         @messages = messages.page_around(show_first_message)
       else

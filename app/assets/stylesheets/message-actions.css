@@ -1,0 +1,37 @@
+/* Message hover actions on one row, beside the bubble: Reply (quote), Reply in thread, options. Upstream stacks them
+   in a wrapping grid sized for a single button. Reply and thread buttons are revealed on hover in threads.css. */
+.message__actions {
+  flex-wrap: nowrap;
+  gap: 0.15em;
+  inline-size: max-content;
+
+  @media (width >= 40em) {
+    inset-inline-start: calc(100% + 0.5em);
+  }
+
+  .message--me & {
+    @media (width >= 40em) {
+      inset-inline-end: calc(100% + 0.5em);
+      inset-inline-start: auto;
+    }
+  }
+
+  .message__action-btn {
+    --btn-size: 2em;
+
+    align-items: center;
+    aspect-ratio: auto;
+    block-size: 2em;
+    border-radius: 0.6em;
+    display: inline-flex;
+    flex: none;
+    inline-size: auto;
+    justify-content: center;
+    min-inline-size: 2em;
+    padding: 0 0.5em;
+  }
+
+  .message__options-btn { padding: 0; }
+
+  img { block-size: 1.15em; inline-size: 1.15em; }
+}

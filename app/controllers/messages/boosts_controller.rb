@@ -35,11 +35,11 @@ class Messages::BoostsController < ApplicationController
     end
 
     def broadcast_create
-      @boost.broadcast_append_to @boost.message.room, :messages,
+      @boost.broadcast_append_to *@boost.message.broadcast_streamables,
         target: helpers.dom_id(@boost.message, :boosts), partial: "messages/boosts/boost", attributes: { maintain_scroll: true }
     end
 
     def broadcast_remove
-      @boost.broadcast_remove_to @boost.message.room, :messages
+      @boost.broadcast_remove_to(*@boost.message.broadcast_streamables)
     end
 end

@@ -1,5 +1,6 @@
 export default class FileUploader {
-  constructor(file, url, clientMessageId, progressCallback) {
+  constructor(file, url, clientMessageId, progressCallback, extraFields = []) {
+    this.extraFields = extraFields
     this.file = file
     this.url = url
     this.clientMessageId = clientMessageId
@@ -10,6 +11,7 @@ export default class FileUploader {
     const formdata = new FormData()
     formdata.append("message[attachment]", this.file)
     formdata.append("message[client_message_id]", this.clientMessageId)
+    this.extraFields.forEach(([ name, value ]) => formdata.append(name, value))
 
     const req = new XMLHttpRequest()
     req.open("POST", this.url)

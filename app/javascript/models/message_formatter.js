@@ -1,6 +1,7 @@
 import { onNextEventLoopTick } from "helpers/timing_helpers"
 
 const THREADING_TIME_WINDOW_MILLISECONDS = 5 * 60 * 1000 // 5 minutes
+const SAME_MINUTE_CLASS = "message--same-minute" // our addition, see tight-messages.css
 
 export const ThreadStyle = {
   none: 0,
@@ -23,6 +24,7 @@ export default class MessageFormatter {
 
     if (threadstyle != ThreadStyle.none) {
       this.#threadMessage(message)
+      this.#setSameMinuteClass(message)
       this.#setFirstOfDayClass(message)
     }
 
@@ -53,6 +55,14 @@ export default class MessageFormatter {
     }
 
     message.classList.toggle(this.#classes.firstOfDay, showSeparator)
+  }
+
+  #setSameMinuteClass(message) {
+    const previous = message.previousElementSibling?.dataset?.messageTimestamp
+    const current = message.dataset.messageTimestamp
+    const sameMinute = previous && current && Math.floor(previous / 60000) === Math.floor(current / 60000)
+
+    message.classList.toggle(SAME_MINUTE_CLASS, !!sameMinute)
   }
 
   #threadMessage(message) {

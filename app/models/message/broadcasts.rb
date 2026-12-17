@@ -5,7 +5,12 @@ module Message::Broadcasts
   end
 
   def broadcast_remove
-    broadcast_remove_to room, :messages
+    broadcast_remove_to(*broadcast_streamables)
+  end
+
+  # Where this message's changes are published: a reply lives in its thread, not in the room.
+  def broadcast_streamables
+    reply? ? [ parent, :thread ] : [ room, :messages ]
   end
 
   # Fanned out to the room's members rather than published on one global stream, so

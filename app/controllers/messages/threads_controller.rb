@@ -3,6 +3,6 @@ class Messages::ThreadsController < ApplicationController
 
   def show
     @message = @room.messages.roots.find(params[:message_id])
-    @replies = @message.replies.with_creator
+    @replies = @room.messages.where(parent_id: @message.id).with_presentation.last_page
   end
 end

@@ -10,6 +10,8 @@ services:
     environment:
       DISABLE_SSL: "true"
       SECRET_KEY_BASE: "${SECRET_KEY_BASE:?generate one with openssl rand -hex 64}"
+      VAPID_PRIVATE_KEY: "${VAPID_PRIVATE_KEY:-}"
+      VAPID_PUBLIC_KEY: "${VAPID_PUBLIC_KEY:-}"
       LIVEKIT_URL: ws://${LIVEKIT_HOST:-localhost}:7880
       LIVEKIT_INTERNAL_URL: http://livekit:7880
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-campfire}

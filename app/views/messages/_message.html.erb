@@ -27,7 +27,7 @@
           </div>
           <%= render "messages/presentation", message: message %>
           <%= render "messages/boosts/boosts", message: message %>
-          <%= render "messages/thread_chip", message: message %>
+          <%= render "messages/thread_chip", message: message unless message.reply? %>
         </div>
       </div>
     </turbo-frame>

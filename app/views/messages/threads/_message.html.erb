@@ -1,4 +1,5 @@
-<div class="message message--formatted thread__message" id="<%= dom_id(message, :thread) %>">
+<%# The message a thread belongs to, shown above its replies. Not interactive: the live message is in the room. %>
+<div class="message message--formatted thread__parent" id="<%= dom_id(message, :thread_parent) %>">
   <figure class="avatar message__avatar"><%= avatar_tag message.creator %></figure>
   <div class="message__body">
     <div class="message__body-content">

@@ -9,7 +9,7 @@ import ScrollManager from "models/scroll_manager"
 export default class extends Controller {
   static targets = [ "latest", "message", "body", "messages", "template", "actionsMenuTemplate" ]
   static classes = [ "firstOfDay", "formatted", "me", "mentioned", "threaded" ]
-  static values = { pageUrl: String }
+  static values = { pageUrl: String, composer: { type: String, default: "#composer" } }
 
   #clientMessage
   #paginator
@@ -104,7 +104,7 @@ export default class extends Controller {
   }
 
   async editMyLastMessage() {
-    const editorEmpty = document.querySelector("#composer lexxy-editor").isBlank
+    const editorEmpty = document.querySelector(`${this.composerValue} lexxy-editor`).isBlank
 
     if (editorEmpty && this.#paginator.upToDate) {
       const message = this.#myLastMessage
