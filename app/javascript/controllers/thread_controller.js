@@ -92,7 +92,8 @@ export default class extends Controller {
     const composer = this.areaTarget.querySelector("[data-controller~=composer]")
     if (!composer) return
 
-    this.areaTarget.querySelectorAll(".message:not([data-reply-composer-outlet])").forEach(message => {
+    // Messages come with the room's composer as their reply outlet (messages_helper.rb): point them at the thread's.
+    this.areaTarget.querySelectorAll(".message").forEach(message => {
       message.dataset.replyComposerOutlet = `#${composer.id}`
     })
   }
