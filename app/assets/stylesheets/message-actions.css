@@ -9,13 +9,6 @@
     inset-inline-start: calc(100% + 0.5em);
   }
 
-  .message--me & {
-    @media (width >= 40em) {
-      inset-inline-end: calc(100% + 0.5em);
-      inset-inline-start: auto;
-    }
-  }
-
   .message__action-btn {
     --btn-size: 2em;
 

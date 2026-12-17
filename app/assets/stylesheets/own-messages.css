@@ -1,0 +1,66 @@
+/* Your own messages sit on the left like everyone's (upstream right-aligns them with .message--me, which JS still sets:
+   it also drives the edit button and the pending message). Same avatar, name and alignment; the bubble is a little
+   lighter to tell them apart. Loaded after messages.css, same specificity, so these win. Compact mode (tight-messages.css)
+   only changes sizes, so it applies unchanged. */
+.message--me {
+  grid-auto-columns: var(--inline-space-double) 1fr min-content;
+  grid-template-areas:
+    "sep sep sep"
+    "avatar body body";
+
+  :is(.message__body, .message__meta, .message__heading) {
+    justify-self: auto;
+  }
+
+  .message__body {
+    flex-direction: row;
+  }
+
+  :is(.message__meta, .message__heading) {
+    flex-direction: row;
+    justify-content: start;
+  }
+
+  .message__meta {
+    padding-inline: 0 calc(var(--btn-size) / 2);
+  }
+
+  .message__avatar {
+    margin-inline: 0;
+  }
+
+  .message__actions {
+    justify-content: normal;
+
+    @media (width >= 40em) {
+      inset-inline-end: auto;
+      inset-inline-start: calc(100% + var(--message-column-gap) / 2);
+    }
+  }
+
+  /* --own-lighten is how much white goes into the usual bubble: all of it on the light page (the bubble is white, edged
+     so it doesn't vanish), a little on the dark one. A mention (red) and an emoji-only message (no bubble) stay as they are. */
+  --own-lighten: 100%;
+
+  &:not(.message--mentioned, .message--emoji) .message__body-content {
+    --message-background: color-mix(in oklch, var(--color-message-bg), white var(--own-lighten));
+
+    box-shadow: inset 0 0 0 1px var(--color-border-dark);
+  }
+}
+
+html[data-color-scheme="dark"] .message--me {
+  --own-lighten: 9%;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-color-scheme]) .message--me {
+    --own-lighten: 9%;
+  }
+}
+
+/* In search results the arrow points from the message to its room: right for everybody now */
+.searches .message--formatted.message--me .message__room {
+  &::before { content: "→"; }
+  &::after { content: ""; }
+}
