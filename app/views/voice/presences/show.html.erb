@@ -1,6 +1,6 @@
 <%= turbo_frame_tag :voice_presence do %>
   <% @rooms.each do |room| %>
-    <%= turbo_stream_from room, :voice %>
+    <%= turbo_stream_from room, :voice, channel: "RoomMessagesChannel" %>
     <% if (people = @presence[room.id]).present? %>
       <%= turbo_stream.replace [ room, :voice_presence ], partial: "voice/presence", locals: { room: room, people: people } %>
     <% end %>

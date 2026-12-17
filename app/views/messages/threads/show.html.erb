@@ -37,6 +37,6 @@
       <%= render "messages/threads/composer", room: @room, parent: @message %>
     </div>
 
-    <%= turbo_stream_from @message, :thread %>
+    <%= turbo_stream_from @message, :thread, channel: "RoomMessagesChannel" %>
   </aside>
 <% end %>

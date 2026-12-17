@@ -15,25 +15,29 @@ class RoomMessagesChannel < ApplicationCable::Channel
   extend  Turbo::Streams::StreamName
   include Turbo::Streams::StreamName::ClassMethods
 
-  STREAM_SUFFIX = "messages"
+  # The streams of a room that only its members may follow: its messages, a thread of one of its messages
+  # (named by the message) and who is in its voice call.
+  STREAM_SUFFIXES = %w[ messages thread voice ].freeze
 
   class << self
     # True for the stream names this channel exists to guard, whoever is asking.
     def guarded_stream?(stream_name)
-      stream_name.to_s.split(":", 2).second == STREAM_SUFFIX
+      STREAM_SUFFIXES.include?(stream_name.to_s.split(":", 2).second)
     end
 
     def subscribable_room(user, stream_name)
       gid_param, suffix = stream_name.to_s.split(":", 2)
 
-      if suffix == STREAM_SUFFIX && room = room_from(gid_param)
-        user.rooms.find_by(id: room.id)
+      if STREAM_SUFFIXES.include?(suffix) && room_id = room_id_from(gid_param, suffix)
+        user.rooms.find_by(id: room_id)
       end
     end
 
     private
-      def room_from(gid_param)
-        GlobalID::Locator.locate gid_param, only: Room
+      # Messages and voice are the room's own; a thread belongs to the room of the message it hangs from.
+      def room_id_from(gid_param, suffix)
+        record = GlobalID::Locator.locate gid_param, only: (suffix == "thread" ? Message : Room)
+        suffix == "thread" ? record.room_id : record.id
       rescue ActiveRecord::RecordNotFound
         nil
       end
