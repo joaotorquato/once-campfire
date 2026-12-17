@@ -109,4 +109,19 @@ class RoomTest < ActiveSupport::TestCase
     def search_index_rows(message)
       Message.connection.select_value("select count(*) from message_search_index where rowid = #{message.id}")
     end
+  test "destroying a room that has threads removes replies and the messages they hang from, whatever order they are in" do
+    room = rooms(:designers)
+    parent = room.messages.create!(body: "root", creator: users(:david))
+    replies = 3.times.map { |i| room.messages.create!(body: "reply #{i}", parent: parent, creator: users(:jason)) }
+    other = room.messages.create!(body: "another root", creator: users(:kevin))
+    room.messages.create!(body: "its reply", parent: other, creator: users(:david))
+    ids = room.messages.pluck(:id)
+
+    assert_nothing_raised { Room::DestroyJob.perform_now(room, []) }
+
+    assert_not Room.exists?(room.id)
+    assert_empty Message.where(id: ids)
+    assert_empty Message.where(id: replies.map(&:id))
+  end
+
 end
