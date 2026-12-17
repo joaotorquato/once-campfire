@@ -5,7 +5,10 @@ class JoiningVoiceTest < ApplicationSystemTestCase
     Voice.stubs(api_key: "key", api_secret: "secret-secret-secret-secret-secret", url: "ws://127.0.0.1:9")
 
     sign_in "jz@37signals.com"
-    join_room rooms(:designers)
+    # Not join_room: with voice on, the sidebar also subscribes to each room's voice stream, so there are more than the 3 it counts.
+    visit room_url(rooms(:designers))
+    wait_for_sidebar_reload
+    assert_selector :turbo_cable_stream_source, connected: true, minimum: 3
   end
 
   test "when the server can't give a call, you're told and the dock doesn't stay up as connected" do
