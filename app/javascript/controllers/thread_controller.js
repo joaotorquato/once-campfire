@@ -9,14 +9,18 @@ const KEYBOARD_STEP = 32
 // inside are the room's own (messages and composer controllers), scoped to the thread.
 export default class extends Controller {
   static targets = [ "area" ]
-  static values = { refreshUrl: String, loadedAt: Number }
+  static values = { id: Number, refreshUrl: String, loadedAt: Number }
 
   #lastLoadedAt
   #connected = false
 
   connect() {
-    this.#lastLoadedAt = this.loadedAtValue
     this.#restoreWidth()
+    this.#listenToBackButton()
+    this.#putThreadInUrl()
+    if (!this.hasAreaTarget) return // the notice for a deleted message has no list
+
+    this.#lastLoadedAt = this.loadedAtValue
     this.#wireReplies()
     this.observer = new MutationObserver((records) => { this.#wireReplies(); this.#returnFocusAfterEdit(); this.#trackLoaded(records) })
     this.observer.observe(this.areaTarget, { childList: true, subtree: true })
@@ -25,9 +29,45 @@ export default class extends Controller {
   }
 
   disconnect() {
+    window.removeEventListener("popstate", this.#onPopState)
+    this.#takeThreadOutOfUrl()
     this.observer?.disconnect()
     this.sizeObserver?.disconnect()
     this.connectionObserver?.disconnect()
+  }
+
+  // The panel is in the address (?thread=ID), so reloading, going back and sharing the link keep it. Opening one pushes
+  // an entry, so Back closes it; closing it, or opening another in its place, only rewrites the current one.
+
+  #onPopState = () => {
+    if (!new URL(location.href).searchParams.has("thread")) this.element.closest("turbo-frame")?.replaceChildren()
+  }
+
+  #listenToBackButton() {
+    window.addEventListener("popstate", this.#onPopState)
+  }
+
+  #putThreadInUrl() {
+    if (!this.hasIdValue || !this.idValue) return
+
+    const url = new URL(location.href)
+    const current = url.searchParams.get("thread")
+    if (current == this.idValue) return
+
+    url.searchParams.set("thread", this.idValue)
+    current ? history.replaceState(history.state, "", url) : history.pushState(history.state, "", url)
+  }
+
+  // Deferred: when a thread opens in place of another, the new panel has connected by the time this runs.
+  #takeThreadOutOfUrl() {
+    const id = this.idValue
+    setTimeout(() => {
+      const url = new URL(location.href)
+      if (id && url.searchParams.get("thread") == id && !document.querySelector("[data-controller~=thread][data-thread-id-value]")) {
+        url.searchParams.delete("thread")
+        history.replaceState(history.state, "", url)
+      }
+    })
   }
 
   // Esc closes an open edit box first, and only then the panel. The keyboard goes back to the room's composer.

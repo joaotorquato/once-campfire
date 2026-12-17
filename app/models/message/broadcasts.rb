@@ -8,6 +8,16 @@ module Message::Broadcasts
     broadcast_remove_to(*broadcast_streamables)
   end
 
+  # The thread panel of a message shows a copy of it: edits reach the panels that are open...
+  def broadcast_thread_parent_replace
+    broadcast_action_to self, :thread, action: :replace, target: [ self, :thread_parent ], partial: "messages/threads/message", locals: { message: self }
+  end
+
+  # ...and so does its deletion, which takes the replies with it.
+  def broadcast_thread_parent_gone
+    broadcast_action_to self, :thread, action: :update, target: "thread", partial: "messages/threads/gone"
+  end
+
   # Where this message's changes are published: a reply lives in its thread, not in the room.
   def broadcast_streamables
     reply? ? [ parent, :thread ] : [ room, :messages ]

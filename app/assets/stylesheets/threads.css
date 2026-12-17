@@ -186,3 +186,32 @@
     order: 2;
   }
 }
+
+/* "New": replies from others that a participant hasn't opened (thread_chip_controller.js) */
+.thread-chip__new {
+  background-color: var(--color-link);
+  border-radius: 1em;
+  color: var(--color-bg);
+  font-weight: 600;
+  padding-inline: 0.5em;
+
+  &[hidden] { display: none; }
+}
+
+.thread-chip--new { font-weight: 600; }
+
+/* The panel of a message that was deleted while it was open */
+.thread__gone {
+  margin: 0;
+  padding: 1em;
+}
+
+/* Where a reply comes from, in search results only */
+.message__reply-context {
+  color: var(--color-link);
+  display: none;
+  font-size: 0.8em;
+  text-decoration: none;
+
+  .searches & { display: inline-block; }
+}

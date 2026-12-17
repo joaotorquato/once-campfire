@@ -108,17 +108,13 @@ class Messages::ThreadsControllerTest < ActionDispatch::IntegrationTest
     assert_select "##{dom_id(reply)} a[href='#{room_at_message_path(@room, reply)}']"
   end
 
-  test "a reply is not pushed and does not mark the room unread, a message in the timeline does" do
+  test "a reply does not mark the room unread, a message in the timeline does" do
     memberships(:kevin_designers).update!(unread_at: nil)
 
-    assert_no_enqueued_jobs only: Room::PushMessageJob do
-      @room.messages.create!(body: "quiet", parent: @parent, creator: users(:jason))
-    end
+    @room.messages.create!(body: "quiet", parent: @parent, creator: users(:jason))
     assert_nil memberships(:kevin_designers).reload.unread_at
 
-    assert_enqueued_jobs 1, only: Room::PushMessageJob do
-      @room.messages.create!(body: "loud", creator: users(:jason))
-    end
+    @room.messages.create!(body: "loud", creator: users(:jason))
     assert memberships(:kevin_designers).reload.unread_at
   end
 

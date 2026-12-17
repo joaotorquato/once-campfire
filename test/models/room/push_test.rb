@@ -89,32 +89,46 @@ class Room::PushTest < ActiveSupport::TestCase
     assert_includes pushed_users { post_to_designers_mentioning_kevin }, users(:kevin)
   end
 
-  test "a mention in a thread reply notifies only the person mentioned" do
-    parent = rooms(:designers).messages.first
+  test "a reply notifies the author of the message it answers" do
+    pushed = pushed_users { reply_in_designers "No names here", creator: :david }
 
-    pushed = pushed_users do
-      rooms(:designers).messages.create! body: "Hey #{mention_attachment_for(:kevin)}", parent: parent, creator: users(:david)
-    end
-
-    assert_equal [ users(:kevin) ], pushed
+    assert_equal [ users(:jason) ], pushed
   end
 
-  test "a thread reply that mentions nobody notifies nobody" do
-    pushed = pushed_users do
-      rooms(:designers).messages.create! body: "No names here", parent: rooms(:designers).messages.first, creator: users(:david)
-    end
+  test "a reply notifies the people who replied before, and a mention adds the person mentioned" do
+    reply_in_designers "First", creator: :david
+    users(:kevin).memberships.find_by(room: rooms(:designers)).update!(involvement: :mentions)
 
-    assert_empty pushed
+    pushed = pushed_users { reply_in_designers "Hey #{mention_attachment_for(:kevin)}", creator: :jz }
+
+    assert_equal [ users(:david), users(:jason), users(:kevin) ].sort_by(&:id), pushed.sort_by(&:id)
   end
 
-  test "a thread reply mentioning someone who is banned stays quiet" do
-    users(:kevin).ban
+  test "someone outside the thread who isn't mentioned hears nothing, even if they follow the whole room" do
+    pushed = pushed_users { reply_in_designers "Between us", creator: :david }
 
-    pushed = pushed_users do
-      rooms(:designers).messages.create! body: "Hey #{mention_attachment_for(:kevin)}", parent: rooms(:designers).messages.first, creator: users(:david)
-    end
+    assert_not_includes pushed, users(:jz)
+  end
 
-    assert_empty pushed
+  test "a thread reply does not notify people who turned the room's notifications off, or are banned" do
+    memberships(:jason_designers).update!(involvement: :nothing)
+    assert_empty pushed_users { reply_in_designers "Shh", creator: :david }
+
+    memberships(:jason_designers).update!(involvement: :everything)
+    users(:jason).ban
+    assert_empty pushed_users { reply_in_designers "Still shh", creator: :david }
+  end
+
+  test "a reply in a direct room notifies the other side, and opens the thread" do
+    direct = rooms(:david_and_kevin)
+    parent = direct.messages.create!(body: "Question", creator: users(:david))
+
+    notifications = sent_notifications { direct.messages.create!(body: "Answer", parent: parent, creator: users(:kevin)) }
+
+    assert_not_empty notifications
+    payload = JSON.parse(notifications.first)
+    assert_equal "Kevin", payload["title"]
+    assert_equal "/rooms/#{direct.id}?thread=#{parent.id}", payload.dig("options", "data", "path")
   end
 
   test "a long message's notification still goes out, with the start of the message" do
@@ -157,6 +171,10 @@ class Room::PushTest < ActiveSupport::TestCase
   end
 
   private
+    def reply_in_designers(body, creator:)
+      rooms(:designers).messages.create! body: body, parent: messages(:first), creator: users(creator)
+    end
+
     def post_to_designers_mentioning_kevin
       rooms(:designers).messages.create! body: "Hey #{mention_attachment_for(:kevin)}", client_message_id: "earth", creator: users(:david)
     end
