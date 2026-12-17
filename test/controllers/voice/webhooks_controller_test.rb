@@ -55,6 +55,17 @@ class Voice::WebhooksControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "an event whose body doesn't match its signature is refused" do
+    with_voice_configured do
+      tampered = body_for(rooms(:watercooler))
+      Voice::Presence.expects(:broadcast).never
+
+      post voice_webhook_url, params: tampered, headers: livekit_webhook_headers(body_for(@room))
+
+      assert_response :unauthorized
+    end
+  end
+
   private
     def body_for(room) = { event: "participant_joined", room: { name: Voice.room_name(room) } }.to_json
 end

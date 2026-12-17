@@ -6,6 +6,7 @@ require "net/http"
 module Voice
   DEV_KEY = "devkey"
   DEV_SECRET = "campfire-dev-secret-change-me-0123456789"
+  API_TIMEOUT = 2 # seconds
 
   class << self
     def api_key    = ENV["LIVEKIT_API_KEY"].presence    || (DEV_KEY if Rails.env.development?)
@@ -56,10 +57,15 @@ module Voice
         JWT.encode({ iss: api_key, sub: sub, name: name, metadata: metadata, nbf: now, exp: now + ttl.to_i, video: video }.compact, api_secret, "HS256")
       end
 
-      # LiveKit's server API is Twirp: JSON over POST.
+      # LiveKit's server API is Twirp: JSON over POST. It's asked while rendering the sidebar, so a LiveKit that's down
+      # or slow must give up quickly (Net::HTTP waits 60s by default) and leave the sidebar without voice presence.
       def api(method, payload, video:)
         uri = URI("#{internal_url}/twirp/livekit.RoomService/#{method}")
-        res = Net::HTTP.post(uri, payload.to_json, "Content-Type" => "application/json", "Authorization" => "Bearer #{sign(sub: 'campfire', video: video)}")
+        headers = { "Content-Type" => "application/json", "Authorization" => "Bearer #{sign(sub: 'campfire', video: video)}" }
+        res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
+            open_timeout: API_TIMEOUT, read_timeout: API_TIMEOUT, write_timeout: API_TIMEOUT) do |http|
+          http.post(uri.request_uri, payload.to_json, headers)
+        end
         res.is_a?(Net::HTTPSuccess) ? JSON.parse(res.body) : {}
       rescue StandardError => e
         Rails.logger.warn "LiveKit #{method} failed: #{e.class}: #{e.message}"

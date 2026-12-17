@@ -106,4 +106,21 @@ class VoiceTest < ActiveSupport::TestCase
       assert_equal({}, Voice.participants_by_room)
     end
   end
+  test "the server API gives up quickly when LiveKit doesn't answer" do
+    with_voice_configured do
+      Net::HTTP.expects(:start).with("livekit.test", 7880, has_entries(open_timeout: Voice::API_TIMEOUT, read_timeout: Voice::API_TIMEOUT)).raises(Net::OpenTimeout)
+
+      assert_equal({}, Voice.participants_by_room)
+      assert_operator Voice::API_TIMEOUT, :<=, 3
+    end
+  end
+
+  test "rooms with nobody in voice show empty when LiveKit is down" do
+    with_voice_configured do
+      stub_request(:post, %r{livekit.test}).to_raise(Errno::ECONNREFUSED)
+
+      assert_equal({ rooms(:designers).id => [] }, Voice::Presence.for_rooms([ rooms(:designers) ]))
+    end
+  end
+
 end

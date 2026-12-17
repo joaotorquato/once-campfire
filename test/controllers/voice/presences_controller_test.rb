@@ -45,4 +45,22 @@ class Voice::PresencesControllerTest < ActionDispatch::IntegrationTest
       assert_select "turbo-stream", count: 0
     end
   end
+  test "the sidebar has no voice button when voice isn't configured" do
+    with_voice_unconfigured do
+      get user_sidebar_url
+
+      assert_select ".room-row__voice", 0
+      assert_select "turbo-frame#voice_presence", 0
+    end
+  end
+
+  test "the sidebar has a voice button for each shared room when voice is configured" do
+    with_voice_configured do
+      get user_sidebar_url
+
+      assert_select ".room-row__voice[data-action='voice-join#toggle']"
+      assert_select "turbo-frame#voice_presence[src='#{voice_presence_path}']"
+    end
+  end
+
 end

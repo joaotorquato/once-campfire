@@ -1,5 +1,7 @@
 <%= turbo_frame_tag "thread" do %>
-  <aside class="thread" data-controller="thread" data-action="keydown.esc->thread#close keydown.up->thread#isolateArrowUp">
+  <aside class="thread" data-controller="thread" data-action="keydown.esc->thread#close keydown.up->thread#isolateArrowUp"
+      data-thread-refresh-url-value="<%= refresh_room_message_thread_path(@room, @message) %>"
+      data-thread-loaded-at-value="<%= @message.updated_at.to_fs(:epoch) %>">
     <div class="thread__resize" role="separator" aria-orientation="vertical" aria-label="Resize thread" tabindex="0" title="Drag to resize, double-click to reset"
         data-action="pointerdown->thread#startResize dblclick->thread#resetWidth keydown->thread#resizeByKeyboard"></div>
 
