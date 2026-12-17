@@ -28,3 +28,15 @@
 
   img { block-size: 1.15em; inline-size: 1.15em; }
 }
+
+/* Edit (and Delete, which lives in the editor) is for the author or an admin, as on the server. The sizing rule above
+   (.message__actions .message__action-btn) is as specific as upstream's `.message__edit-btn { display: none }` and loads
+   later, so it showed Edit to everybody: hide it again here, and show it for the same people as upstream does. */
+.message__actions .message__edit-btn {
+  display: none;
+}
+
+.admin .message__actions .message__edit-btn,
+.message--me .message__actions .message__edit-btn {
+  display: inline-flex;
+}
