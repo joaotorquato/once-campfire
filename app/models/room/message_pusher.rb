@@ -6,7 +6,9 @@ class Room::MessagePusher
   end
 
   def push
-    subscriptions = push_subscriptions_for_users_involved_in_everything.or(push_subscriptions_for_mentionable_users(message.mentionees))
+    mentioned = push_subscriptions_for_mentionable_users(message.mentionees)
+    # Replies in a thread notify only who they mention: "involved in everything" is about the room's timeline.
+    subscriptions = message.reply? ? mentioned : push_subscriptions_for_users_involved_in_everything.or(mentioned)
     if subscriptions.exists?
       Rails.configuration.x.web_push_pool.queue(build_payload, subscriptions)
     end

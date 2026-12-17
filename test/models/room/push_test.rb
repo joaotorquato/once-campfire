@@ -89,6 +89,34 @@ class Room::PushTest < ActiveSupport::TestCase
     assert_includes pushed_users { post_to_designers_mentioning_kevin }, users(:kevin)
   end
 
+  test "a mention in a thread reply notifies only the person mentioned" do
+    parent = rooms(:designers).messages.first
+
+    pushed = pushed_users do
+      rooms(:designers).messages.create! body: "Hey #{mention_attachment_for(:kevin)}", parent: parent, creator: users(:david)
+    end
+
+    assert_equal [ users(:kevin) ], pushed
+  end
+
+  test "a thread reply that mentions nobody notifies nobody" do
+    pushed = pushed_users do
+      rooms(:designers).messages.create! body: "No names here", parent: rooms(:designers).messages.first, creator: users(:david)
+    end
+
+    assert_empty pushed
+  end
+
+  test "a thread reply mentioning someone who is banned stays quiet" do
+    users(:kevin).ban
+
+    pushed = pushed_users do
+      rooms(:designers).messages.create! body: "Hey #{mention_attachment_for(:kevin)}", parent: rooms(:designers).messages.first, creator: users(:david)
+    end
+
+    assert_empty pushed
+  end
+
   test "a long message's notification still goes out, with the start of the message" do
     text = "All work and no play makes Jack a dull boy. " * 100
 

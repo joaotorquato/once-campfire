@@ -77,7 +77,9 @@ Rails.application.routes.draw do
   resources :rooms do
     resources :messages do
       scope module: "messages" do
-        resource :thread, only: :show
+        resource :thread, only: :show do
+          get :refresh
+        end
       end
     end
 

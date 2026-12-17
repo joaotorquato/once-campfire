@@ -107,4 +107,48 @@ class Messages::ThreadsControllerTest < ActionDispatch::IntegrationTest
     assert_select "##{dom_id(reply)}"
     assert_select "##{dom_id(reply)} a[href='#{room_at_message_path(@room, reply)}']"
   end
+
+  test "a reply is not pushed and does not mark the room unread, a message in the timeline does" do
+    memberships(:kevin_designers).update!(unread_at: nil)
+
+    assert_no_enqueued_jobs only: Room::PushMessageJob do
+      @room.messages.create!(body: "quiet", parent: @parent, creator: users(:jason))
+    end
+    assert_nil memberships(:kevin_designers).reload.unread_at
+
+    assert_enqueued_jobs 1, only: Room::PushMessageJob do
+      @room.messages.create!(body: "loud", creator: users(:jason))
+    end
+    assert memberships(:kevin_designers).reload.unread_at
+  end
+
+  test "replying refreshes the thread chip in the room with the new count" do
+    post room_messages_url(@room), params: { message: { body: "<p>One more</p>", parent_id: @parent.id, client_message_id: "c2" } }, as: :turbo_stream
+
+    assert_rendered_turbo_stream_broadcast @room, :messages, action: "replace", target: [ @parent, :thread_chip ] do
+      assert_select ".thread-chip", text: /1 reply/
+    end
+  end
+
+  test "deleting the original message deletes its replies" do
+    reply = @room.messages.create!(body: "orphan?", parent: @parent, creator: users(:jason))
+
+    @parent.destroy
+
+    assert_not Message.exists?(reply.id)
+  end
+
+  test "the panel of a message from another room, or of a room you are not in, is not found" do
+    other = messages(:fourth)
+    assert_not_equal @room.id, other.room_id
+
+    assert_raises(ActiveRecord::RecordNotFound) { get room_message_thread_url(@room, other) }
+    assert_raises(ActiveRecord::RecordNotFound) { get room_message_thread_url(other.room, other) } if other.room.memberships.where(user: users(:david)).none?
+  end
+
+  test "a reply cannot be the root of a thread of its own" do
+    reply = @room.messages.create!(body: "reply", parent: @parent, creator: users(:jason))
+
+    assert_raises(ActiveRecord::RecordNotFound) { get room_message_thread_url(@room, reply) }
+  end
 end
