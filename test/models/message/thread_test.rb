@@ -16,12 +16,18 @@ class Message::ThreadTest < ActiveSupport::TestCase
     assert_includes reply.errors[:parent].join, "deleted"
   end
 
-  test "a reply marks nobody unread and pushes nothing" do
+  test "a reply marks nobody unread" do
     assert_no_changes -> { memberships(:kevin_designers).reload.unread_at } do
-      assert_no_enqueued_jobs only: Room::PushMessageJob do
-        @room.messages.create!(body: "quiet", parent: @parent, creator: users(:david))
-      end
+      @room.messages.create!(body: "quiet", parent: @parent, creator: users(:david))
     end
+  end
+
+  test "a thread knows who is in it: the author of the message and everyone who replied" do
+    @room.messages.create!(body: "one", parent: @parent, creator: users(:david))
+    @room.messages.create!(body: "two", parent: @parent, creator: users(:kevin))
+    @room.messages.create!(body: "three", parent: @parent, creator: users(:david))
+
+    assert_equal [ users(:jason), users(:david), users(:kevin) ].map(&:id).sort, @parent.thread_participant_ids.sort
   end
 
   test "mentioning someone in a reply sends them a push" do

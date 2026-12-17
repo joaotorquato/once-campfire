@@ -84,3 +84,64 @@ class RoomMessagesViaStockTurboChannelTest < ActionCable::Channel::TestCase
     assert subscription.confirmed?
   end
 end
+
+# The thread panel's stream and the voice presence stream carry what's said and who is where in a room: same door.
+class RoomThreadAndVoiceStreamsTest < ActionCable::Channel::TestCase
+  tests RoomMessagesChannel
+
+  setup do
+    @room = rooms(:designers)
+    @thread_stream = Turbo::StreamsChannel.signed_stream_name [ messages(:first), :thread ]
+    @voice_stream = Turbo::StreamsChannel.signed_stream_name [ @room, :voice ]
+  end
+
+  test "a member may subscribe to a thread of their room and to its voice presence" do
+    stub_connection(current_user: users(:kevin))
+
+    [ @thread_stream, @voice_stream ].each do |signed|
+      subscribe signed_stream_name: signed
+      assert subscription.confirmed?
+    end
+  end
+
+  test "someone who was never a member gets neither" do
+    stub_connection(current_user: users(:bender))
+
+    [ @thread_stream, @voice_stream ].each do |signed|
+      subscribe signed_stream_name: signed
+      assert subscription.rejected?
+    end
+  end
+
+  test "a member removed from the room can't resubscribe with names harvested while they were in" do
+    stub_connection(current_user: users(:kevin))
+    @room.memberships.revoke_from users(:kevin)
+
+    [ @thread_stream, @voice_stream ].each do |signed|
+      subscribe signed_stream_name: signed
+      assert subscription.rejected?
+    end
+  end
+
+  test "a thread of a message that is gone is rejected" do
+    stub_connection(current_user: users(:kevin))
+    gone = Turbo::StreamsChannel.signed_stream_name [ messages(:first), :thread ]
+    messages(:first).destroy
+
+    subscribe signed_stream_name: gone
+
+    assert subscription.rejected?
+  end
+
+  test "the stock turbo channel refuses both" do
+    self.class.tests Turbo::StreamsChannel
+    stub_connection(current_user: users(:kevin))
+
+    [ @thread_stream, @voice_stream ].each do |signed|
+      subscribe signed_stream_name: signed
+      assert subscription.rejected?
+    end
+  ensure
+    self.class.tests RoomMessagesChannel
+  end
+end

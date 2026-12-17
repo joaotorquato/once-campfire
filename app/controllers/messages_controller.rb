@@ -51,6 +51,7 @@ class MessagesController < ApplicationController
     @message.update!(message_params)
 
     @message.broadcast_replace_to *@message.broadcast_streamables, target: [ @message, :presentation ], partial: "messages/presentation", attributes: { maintain_scroll: true }
+    @message.broadcast_thread_parent_replace unless @message.reply?
 
     respond_to do |format|
       format.html { redirect_to room_message_url(@room, @message) }
@@ -61,6 +62,7 @@ class MessagesController < ApplicationController
   def destroy
     @message.destroy
     @message.broadcast_remove
+    @message.broadcast_thread_parent_gone unless @message.reply?
     broadcast_thread_chip(@message.parent.reload) if @message.reply?
   end
 
@@ -101,6 +103,10 @@ class MessagesController < ApplicationController
       @message.broadcast_append_to parent, :thread, target: target, html: @message_html
       broadcast_thread_chip(parent)
       deliver_webhooks_to_bots
+      render_reply target
+    end
+
+    def render_reply(target)
       render turbo_stream: turbo_stream.append(target, @message_html)
     end
 

@@ -8,9 +8,9 @@
   <% end %>
 
   <% if Voice.enabled? %>
-    <button class="btn room-row__voice" data-action="voice-join#toggle" title="Join voice in <%= room.name %>">
+    <button class="btn room-row__voice" data-action="voice-join#toggle" data-voice-join-target="button" aria-pressed="false" title="Join voice in <%= room.name %>">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 8a5 5 0 0 1 0 8"/></svg>
-      <span class="for-screen-reader">Join voice in <%= room.name %></span>
+      <span class="for-screen-reader" data-voice-join-target="label">Join voice in <%= room.name %></span>
     </button>
   <% end %>
 <% end %>

@@ -69,7 +69,7 @@ class Import::Slack
             creator: people.author_of(message),
             created_at: Time.at(message["ts"].to_r),
             html: html_of(message),
-            reply_to: reply_to(channel, message),
+            thread: thread_of(channel, message),
             files: files_of(message),
             reactions: reactions_of(message))
         end
@@ -100,7 +100,7 @@ class Import::Slack
       [ attachment["pretext"], attachment["title"], attachment["text"].presence || attachment["fallback"] ].compact_blank.join("\n")
     end
 
-    def reply_to(channel, message)
+    def thread_of(channel, message)
       if message["thread_ts"] && message["thread_ts"] != message["ts"]
         "slack/message/#{channel}/#{message["thread_ts"]}"
       end

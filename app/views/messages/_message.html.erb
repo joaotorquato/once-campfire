@@ -1,7 +1,7 @@
 <%# Be sure to check/update messages/_template.html.erb when changing this file %>
 
 <%# Bump this version when the message presentation filters change what they emit. Editing this line changes the template digest, which busts BOTH this fragment cache and the collection cache that keys on this partial's digest (helper Ruby changes alone don't). %>
-<% cache [ message_fragment_cache_key(message), "presentation-v10" ] do %>
+<% cache [ message_fragment_cache_key(message), "presentation-v12" ] do %>
   <%= message_tag message do %>
     <h2 class="message__day-separator"><%= local_datetime_tag message.created_at, style: :date %></h2>
 
@@ -25,6 +25,10 @@
             </h3>
             <%= render "messages/actions", message: message %>
           </div>
+          <% if message.reply? %>
+            <%# Only shown in search results (searches.css): there a reply has lost its thread around it. %>
+            <%= link_to "Reply in the thread of #{message.parent.creator.name}’s message", room_at_message_path(message.room, message), target: "_top", class: "message__reply-context" %>
+          <% end %>
           <%= render "messages/presentation", message: message %>
           <%= render "messages/boosts/boosts", message: message %>
           <%= render "messages/thread_chip", message: message unless message.reply? %>

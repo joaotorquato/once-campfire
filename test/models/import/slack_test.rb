@@ -32,8 +32,12 @@ class Import::SlackTest < ActiveSupport::TestCase
     assert_equal [ [ "👍🏼", mira ], [ ":partyparrot:", jason ], [ ":partyparrot:", mira ] ], morning.boosts.order(:id).map { [ it.content, it.booster ] }
     assert_equal morning.created_at, morning.reload.updated_at
 
-    assert_equal %(<blockquote><div>Morning team, the plan is here. @Mira Lund can you look? 🎉</div></blockquote><cite>Jason <a href="/rooms/#{general.id}/@#{morning.id}">#</a></cite>\n<p>On it <em>now</em></p>),
-      reply.body.body.to_html
+    # A reply in a Slack thread is a reply in the message's thread, not a quote
+    assert_equal morning, reply.parent
+    assert_equal "<p>On it <em>now</em></p>", reply.body.body.to_html
+    assert_equal [ reply ], morning.replies.to_a
+    assert_equal morning.created_at, morning.reload.updated_at
+    assert_not_includes general.messages.roots, reply
     assert_equal "<p>Deployed <code>v1.2</code> to production</p>", deploy.body.body.to_html
 
     assert_equal "Notes from the call", notes.plain_text_body

@@ -5,6 +5,7 @@ class Membership < ApplicationRecord
   belongs_to :user
 
   after_destroy_commit { user.reset_remote_connections }
+  after_destroy_commit { Voice::RemoveUserJob.perform_later(user_id, room_id) if Voice.enabled? }
 
   enum :involvement, %w[ invisible nothing mentions everything ].index_by(&:itself), prefix: :involved_in
 

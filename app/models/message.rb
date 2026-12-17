@@ -19,8 +19,9 @@ class Message < ApplicationRecord
   before_create -> { self.client_message_id ||= Random.uuid } # Bots don't care
   # Run after Action Text and Active Storage autosave, while creation is still atomic.
   after_save :record_creation, if: :previously_new_record?
-  # A reply stays out of the room's unread and push noise, except for the people it mentions (see Room::MessagePusher).
-  after_create_commit -> { room.push_later(self) }, unless: -> { imported? || (reply? && mentionees.none?) }
+  # A reply doesn't mark the room unread, but it does notify the thread's participants, the people it mentions and the
+  # other side of a direct (see Room::MessagePusher).
+  after_create_commit -> { room.push_later(self) }, unless: :imported?
 
   scope :ordered, -> { order(:created_at) }
   scope :roots, -> { where(parent_id: nil) }
@@ -30,7 +31,7 @@ class Message < ApplicationRecord
       .includes(attachment_blob: :variant_records)
   }
   scope :with_boosts, -> { includes(boosts: { booster: :avatar_attachment }) }
-  scope :with_presentation, -> { with_creator.with_attachment_details.with_boosts.preload(:room) }
+  scope :with_presentation, -> { with_creator.with_attachment_details.with_boosts.preload(:room, parent: :creator) }
 
   def reply?
     parent_id.present?
@@ -41,6 +42,11 @@ class Message < ApplicationRecord
     ids = replies.reorder(created_at: :desc).pluck(:creator_id).uniq.first(limit)
     users = User.where(id: ids).preload(:avatar_attachment).index_by(&:id)
     ids.filter_map { |id| users[id] }
+  end
+
+  # Who is in the thread: the author of the message and everyone who replied.
+  def thread_participant_ids
+    ([ creator_id ] + replies.reorder(nil).distinct.pluck(:creator_id)).uniq
   end
 
   def last_reply_at

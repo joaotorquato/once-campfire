@@ -1,0 +1,11 @@
+<%# Sent to the open thread panels of a message that was just deleted (replies go with it). %>
+<aside class="thread" data-controller="thread" data-action="keydown.esc->thread#close">
+  <header class="thread__header">
+    <h2>Thread</h2>
+    <button type="button" class="btn btn--borderless thread__close" data-action="thread#close">
+      <span aria-hidden="true">✕</span>
+      <span class="for-screen-reader">Close thread</span>
+    </button>
+  </header>
+  <p class="thread__gone" role="alert">The message this thread belonged to was deleted, and its replies with it.</p>
+</aside>

@@ -56,6 +56,9 @@ class RoomsController < ApplicationController
         params[:message_id] = reply.parent_id
       end
 
+      # ?thread=ID is a link to a room with that thread open.
+      @thread_parent ||= @room.messages.roots.find_by(id: params[:thread]) if params[:thread].present?
+
       if params[:message_id].present? && (show_first_message = messages.find_by(id: params[:message_id]))
         @messages = messages.page_around(show_first_message)
       else

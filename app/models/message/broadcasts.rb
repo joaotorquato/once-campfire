@@ -1,11 +1,29 @@
 module Message::Broadcasts
   def broadcast_create(html: nil)
+    return broadcast_reply_create(html: html) if reply?
+
     broadcast_append_to room, :messages, target: [ room, :messages ], **(html ? { html: html } : {})
     broadcast_unread_room_later
   end
 
+  # A reply goes to its thread's panel and refreshes the chip under its message in the room.
+  def broadcast_reply_create(html: nil)
+    broadcast_append_to parent, :thread, target: [ parent, :thread_messages ], **(html ? { html: html } : {})
+    parent.reload.broadcast_replace_to room, :messages, target: [ parent, :thread_chip ], partial: "messages/thread_chip", locals: { message: parent }
+  end
+
   def broadcast_remove
     broadcast_remove_to(*broadcast_streamables)
+  end
+
+  # The thread panel of a message shows a copy of it: edits reach the panels that are open...
+  def broadcast_thread_parent_replace
+    broadcast_action_to self, :thread, action: :replace, target: [ self, :thread_parent ], partial: "messages/threads/message", locals: { message: self }
+  end
+
+  # ...and so does its deletion, which takes the replies with it.
+  def broadcast_thread_parent_gone
+    broadcast_action_to self, :thread, action: :update, target: "thread", partial: "messages/threads/gone"
   end
 
   # Where this message's changes are published: a reply lives in its thread, not in the room.

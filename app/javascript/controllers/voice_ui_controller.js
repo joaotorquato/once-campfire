@@ -25,6 +25,7 @@ export default class extends Controller {
     if (!btn) return
     const [ name, id ] = btn.dataset.act.split(":")
     if (name === "leave") call.leave()
+    else if (name === "dismiss") call.dismissNotice()
     else if (name === "mute") call.toggleMute()
     else if (name === "share") call.toggleShare()
     else if (name === "watch") call.watch(id)
@@ -33,8 +34,8 @@ export default class extends Controller {
   }
 
   render() {
-    this.rootTarget.hidden = !call.joined
-    if (!call.joined) { this.view = null; return this.rootTarget.replaceChildren() }
+    this.rootTarget.hidden = !call.joined && !call.notice
+    if (this.rootTarget.hidden) { this.view = null; return this.rootTarget.replaceChildren() }
     if (!this.view) {
       this.view = Object.assign(document.createElement("div"), { className: "voice-view " + dock.cls })
       this.rootTarget.replaceChildren(this.view)

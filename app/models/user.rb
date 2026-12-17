@@ -67,6 +67,7 @@ class User < ApplicationRecord
 
       update! status: :deactivated, email_address: deactived_email_address
     end
+    Voice::RemoveUserJob.perform_later(id) if Voice.enabled?
   end
 
   def reset_remote_connections

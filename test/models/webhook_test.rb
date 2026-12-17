@@ -176,4 +176,40 @@ class WebhookTest < ActiveSupport::TestCase
 
     assert_equal "Failed to respond within 7 seconds", Message.last.body.to_plain_text
   end
+  test "the payload of a reply names its thread, and a text answer lands in that thread" do
+    root = rooms(:watercooler).messages.create!(body: "question", creator: users(:david))
+    reply = rooms(:watercooler).messages.create!(body: "follow up", parent: root, creator: users(:jason))
+    WebMock.stub_request(:post, webhooks(:bender).url).
+      with { |request| JSON.parse(request.body).dig("message", "parent_id") == root.id }.
+      to_return(status: 200, body: "Answer in the thread", headers: { "Content-Type" => "text/plain" })
+
+    assert_no_difference -> { rooms(:watercooler).messages.roots.count } do
+      webhooks(:bender).deliver(reply)
+    end
+
+    assert_equal "Answer in the thread", root.replies.last.plain_text_body
+    assert_equal users(:bender), root.replies.last.creator
+  end
+
+  test "a root message has no parent_id in its payload, and the answer is a root message" do
+    WebMock.stub_request(:post, webhooks(:bender).url).
+      with { |request| !JSON.parse(request.body)["message"].key?("parent_id") }.
+      to_return(status: 200, body: "Answer", headers: { "Content-Type" => "text/plain" })
+
+    assert_difference -> { rooms(:designers).messages.roots.count }, +1 do
+      webhooks(:bender).deliver(messages(:first))
+    end
+  end
+
+  test "an answer to a reply whose thread was deleted meanwhile is posted to the room" do
+    root = rooms(:watercooler).messages.create!(body: "question", creator: users(:david))
+    reply = rooms(:watercooler).messages.create!(body: "follow up", parent: root, creator: users(:jason))
+    WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: "Too late", headers: { "Content-Type" => "text/plain" })
+    root.destroy
+
+    assert_difference -> { rooms(:watercooler).messages.roots.count }, +1 do
+      webhooks(:bender).deliver(reply)
+    end
+  end
+
 end

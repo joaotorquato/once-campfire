@@ -44,6 +44,17 @@ module Voice
       end
     end
 
+    # Tokens last six hours, so someone who loses the room (or the account) is taken out of its call by the server:
+    # from one room, or from every call when +room_id+ is nil.
+    def remove_user(user_id, room_id: nil)
+      calls = room_id ? { "campfire-room-#{room_id}" => participants("campfire-room-#{room_id}") } : participants_by_room
+      calls.each do |name, people|
+        people.select { it[:user_id].to_i == user_id }.each do |person|
+          api("RemoveParticipant", { room: name, identity: person[:identity] }, video: { roomAdmin: true, room: name })
+        end
+      end
+    end
+
     private
       def avatar_path(user)
         Rails.application.routes.url_helpers.user_avatar_path(user.avatar_token, v: user.updated_at.to_fs(:number))

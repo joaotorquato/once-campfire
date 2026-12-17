@@ -1,13 +1,24 @@
 <%# Replaced in place (by id) when a reply is posted; see MessagesController#create_reply %>
+<%# thread-chip tells participants about replies they haven't seen (thread_chip_controller.js); the link opens the panel, or the room with it from elsewhere (search). %>
 <div id="<%= dom_id(message, :thread_chip) %>" class="thread-chip-slot">
   <% if message.replies_count > 0 %>
-    <%= link_to room_message_thread_path(message.room, message), class: "thread-chip", data: { turbo_frame: "thread" } do %>
+    <% last_reply = message.replies.reorder(created_at: :desc).first %>
+    <%= link_to room_message_thread_path(message.room, message), class: "thread-chip", data: {
+          turbo_frame: "thread",
+          controller: "thread-chip",
+          action: "thread-chip#open thread:opened@window->thread-chip#opened",
+          thread_chip_id_value: message.id,
+          thread_chip_room_url_value: room_path(message.room, thread: message.id),
+          thread_chip_participants_value: message.thread_participant_ids.to_json,
+          thread_chip_last_reply_at_value: last_reply.created_at.to_fs(:epoch),
+          thread_chip_last_replier_value: last_reply.creator_id } do %>
       <span class="thread-chip__avatars" aria-hidden="true">
         <% message.reply_participants.each do |user| %>
           <%= image_tag fresh_user_avatar_path(user), size: 48, class: "thread-chip__avatar", title: user.name, alt: "" %>
         <% end %>
       </span>
       <%= pluralize(message.replies_count, "reply", "replies") %>
+      <span class="thread-chip__new" hidden>New</span>
       <span class="thread-chip__last">Last reply <%= local_datetime_tag message.last_reply_at, style: :time %></span>
     <% end %>
   <% end %>

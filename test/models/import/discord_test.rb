@@ -33,7 +33,8 @@ class Import::DiscordTest < ActiveSupport::TestCase
     assert_includes reply.body.body.to_html, "<p>On it &lt;now&gt;</p><pre>puts 1 &lt; 2</pre>"
     assert_equal "Ship it", file.attachment.download
 
-    assert_includes thread_reply.body.body.to_html, "<blockquote><div>Morning team, @Otto can you look at snake_case_names? spoiler</div></blockquote>"
+    # A message of a Discord thread is a reply in the thread of the message it started from; a Discord reply stays a quote
+    assert_equal morning, thread_reply.parent
     assert_includes thread_reply.body.body.to_html, "<blockquote>Quoted</blockquote><p>Thread reply</p>"
   end
 

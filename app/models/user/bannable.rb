@@ -12,6 +12,7 @@ module User::Bannable
       apply_ban
       banned!
     end
+    Voice::RemoveUserJob.perform_later(id) if Voice.enabled?
   end
 
   def unban
