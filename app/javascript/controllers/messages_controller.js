@@ -94,6 +94,20 @@ export default class extends Controller {
       }
     } else if (event.detail.newStream.action === "remove") {
       this.#removeFromHeldMessages(target)
+      this.#reformatNextAfterRemoval(event, target)
+    }
+  }
+
+  // What a message shows depends on the one before it (same minute, same author, first of the day): when that one is
+  // deleted, the next message is formatted again against its new neighbour.
+  #reformatNextAfterRemoval(event, id) {
+    const next = document.getElementById(id)?.nextElementSibling
+    if (!next?.matches("[data-messages-target~=message]")) return
+
+    const render = event.detail.render
+    event.detail.render = async (streamElement) => {
+      await render(streamElement)
+      this.#formatter.format(next, ThreadStyle.thread)
     }
   }
 

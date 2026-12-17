@@ -15,6 +15,11 @@ export default class extends Controller {
     this.#render()
   }
 
+  // The panel of this thread opened, whichever way (this chip, the message's thread button, a link).
+  opened({ detail }) {
+    if (detail.id === this.idValue) this.#markSeen()
+  }
+
   open(event) {
     this.#markSeen()
     if (!document.querySelector("turbo-frame#thread")) {

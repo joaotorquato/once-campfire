@@ -6,7 +6,7 @@
     <%= link_to room_message_thread_path(message.room, message), class: "thread-chip", data: {
           turbo_frame: "thread",
           controller: "thread-chip",
-          action: "thread-chip#open",
+          action: "thread-chip#open thread:opened@window->thread-chip#opened",
           thread_chip_id_value: message.id,
           thread_chip_room_url_value: room_path(message.room, thread: message.id),
           thread_chip_participants_value: message.thread_participant_ids.to_json,

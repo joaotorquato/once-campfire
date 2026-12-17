@@ -16,8 +16,10 @@ export default class extends Controller {
 
   connect() {
     this.#restoreWidth()
+    requestAnimationFrame(() => this.#describeSeparator())
     this.#listenToBackButton()
     this.#putThreadInUrl()
+    if (this.idValue) window.dispatchEvent(new CustomEvent("thread:opened", { detail: { id: this.idValue } }))
     if (!this.hasAreaTarget) return // the notice for a deleted message has no list
 
     this.#lastLoadedAt = this.loadedAtValue
@@ -111,12 +113,24 @@ export default class extends Controller {
   resetWidth() {
     localStorage.removeItem(WIDTH_KEY)
     document.documentElement.style.removeProperty("--thread-width")
+    requestAnimationFrame(() => this.#describeSeparator())
   }
 
   #setWidth(width) {
     const clamped = Math.round(Math.min(Math.max(width, MIN_WIDTH), window.innerWidth * 0.8))
     document.documentElement.style.setProperty("--thread-width", `${clamped}px`)
     localStorage.setItem(WIDTH_KEY, clamped)
+    this.#describeSeparator(clamped)
+  }
+
+  // The resize handle is a separator you can move: tell assistive technology where it is and how far it goes.
+  #describeSeparator(width = this.element.getBoundingClientRect().width) {
+    const handle = this.element.querySelector(".thread__resize")
+    if (!handle) return
+
+    handle.setAttribute("aria-valuemin", MIN_WIDTH)
+    handle.setAttribute("aria-valuemax", Math.round(window.innerWidth * 0.8))
+    handle.setAttribute("aria-valuenow", Math.round(width))
   }
 
   #restoreWidth() {
