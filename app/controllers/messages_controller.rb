@@ -103,6 +103,10 @@ class MessagesController < ApplicationController
       @message.broadcast_append_to parent, :thread, target: target, html: @message_html
       broadcast_thread_chip(parent)
       deliver_webhooks_to_bots
+      render_reply target
+    end
+
+    def render_reply(target)
       render turbo_stream: turbo_stream.append(target, @message_html)
     end
 

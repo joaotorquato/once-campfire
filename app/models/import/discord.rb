@@ -75,7 +75,8 @@ class Import::Discord
           creator: author,
           created_at: Time.iso8601(message["timestamp"]),
           html: html_of(message, path),
-          reply_to: reply_to(message) || thread_starter,
+          reply_to: reply_to(message),
+          thread: thread_starter,
           files: files_of(message, path),
           reactions: reactions_of(message, path))
 

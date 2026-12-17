@@ -1,7 +1,15 @@
 module Message::Broadcasts
   def broadcast_create(html: nil)
+    return broadcast_reply_create(html: html) if reply?
+
     broadcast_append_to room, :messages, target: [ room, :messages ], **(html ? { html: html } : {})
     broadcast_unread_room_later
+  end
+
+  # A reply goes to its thread's panel and refreshes the chip under its message in the room.
+  def broadcast_reply_create(html: nil)
+    broadcast_append_to parent, :thread, target: [ parent, :thread_messages ], **(html ? { html: html } : {})
+    parent.reload.broadcast_replace_to room, :messages, target: [ parent, :thread_chip ], partial: "messages/thread_chip", locals: { message: parent }
   end
 
   def broadcast_remove
