@@ -24,9 +24,7 @@ class Message::ThreadTest < ActiveSupport::TestCase
     end
   end
 
-  test "mentioning someone in a reply notifies them" do
-    skip "Pending a product decision: should a mention inside a thread reply notify the person mentioned? Today it doesn't (no push, no unread)."
-
+  test "mentioning someone in a reply sends them a push" do
     assert_enqueued_jobs 1, only: Room::PushMessageJob do
       @room.messages.create!(body: "Hey #{mention_attachment_for(:kevin)}", parent: @parent, creator: users(:david))
     end

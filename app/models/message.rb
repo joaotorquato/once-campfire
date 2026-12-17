@@ -19,7 +19,8 @@ class Message < ApplicationRecord
   before_create -> { self.client_message_id ||= Random.uuid } # Bots don't care
   # Run after Action Text and Active Storage autosave, while creation is still atomic.
   after_save :record_creation, if: :previously_new_record?
-  after_create_commit -> { room.push_later(self) }, unless: -> { imported? || reply? }
+  # A reply stays out of the room's unread and push noise, except for the people it mentions (see Room::MessagePusher).
+  after_create_commit -> { room.push_later(self) }, unless: -> { imported? || (reply? && mentionees.none?) }
 
   scope :ordered, -> { order(:created_at) }
   scope :roots, -> { where(parent_id: nil) }
