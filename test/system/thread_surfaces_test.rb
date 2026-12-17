@@ -64,14 +64,14 @@ class ThreadSurfacesTest < ApplicationSystemTestCase
 
     page.go_back
     assert_no_selector "aside.thread"
-    assert_not_includes page.current_url, "thread="
+    assert_no_current_path(/thread=/, url: true)
 
     visit room_url(@room, thread: @parent.id)
     assert_selector "aside.thread .thread__parent", text: "Third time's a charm."
 
     find("aside.thread .thread__close").click
     assert_no_selector "aside.thread"
-    assert_not_includes page.current_url, "thread="
+    assert_no_current_path(/thread=/, url: true)
   end
 
   test "a participant sees which threads have replies from others they haven't opened, and opening one clears it" do
