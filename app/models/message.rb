@@ -9,6 +9,7 @@ class Message < ApplicationRecord
   # Thread: a reply is a message whose parent is a message in the main timeline (one level only).
   belongs_to :parent, class_name: "Message", optional: true, counter_cache: :replies_count, touch: true
   has_many :replies, -> { ordered }, class_name: "Message", foreign_key: :parent_id, inverse_of: :parent, dependent: :destroy
+  validates :parent, presence: { message: "is gone: the message was deleted" }, if: :parent_id?
   validate :parent_is_a_root_in_the_same_room, if: :parent
 
   has_rich_text :body

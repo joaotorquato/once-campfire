@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { get } from "@rails/request.js"
 
 const WIDTH_KEY = "thread-width"
 const MIN_WIDTH = 320
@@ -8,24 +9,32 @@ const KEYBOARD_STEP = 32
 // inside are the room's own (messages and composer controllers), scoped to the thread.
 export default class extends Controller {
   static targets = [ "area" ]
+  static values = { refreshUrl: String, loadedAt: Number }
+
+  #lastLoadedAt
+  #connected = false
 
   connect() {
+    this.#lastLoadedAt = this.loadedAtValue
     this.#restoreWidth()
     this.#wireReplies()
-    this.observer = new MutationObserver(() => { this.#wireReplies(); this.#returnFocusAfterEdit() })
+    this.observer = new MutationObserver((records) => { this.#wireReplies(); this.#returnFocusAfterEdit(); this.#trackLoaded(records) })
     this.observer.observe(this.areaTarget, { childList: true, subtree: true })
     this.#publishComposerSize()
+    this.#watchConnection()
   }
 
   disconnect() {
     this.observer?.disconnect()
     this.sizeObserver?.disconnect()
+    this.connectionObserver?.disconnect()
   }
 
-  // Esc closes an open edit box first, and only then the panel.
+  // Esc closes an open edit box first, and only then the panel. The keyboard goes back to the room's composer.
   close(event) {
     if (event?.type === "keydown" && event.target.closest(".message__body-content--editing")) return
     this.element.closest("turbo-frame").replaceChildren()
+    if (!this.#usingTouchDevice) document.querySelector("#composer lexxy-editor")?.focus()
   }
 
   // The room has a global "Up edits my last message" shortcut: inside the panel Up belongs to the thread.
@@ -95,6 +104,49 @@ export default class extends Controller {
     this.areaTarget.querySelectorAll(".message:not([data-reply-composer-outlet])").forEach(message => {
       message.dataset.replyComposerOutlet = `#${composer.id}`
     })
+  }
+
+  // The room's refresh after a dropped connection brings root messages only. The panel catches up on its own replies
+  // each time its stream (re)connects, like refresh-room does for the room, including the first time, for whatever
+  // arrived between rendering the panel and subscribing.
+  #watchConnection() {
+    const source = this.element.querySelector("turbo-cable-stream-source")
+    if (!source) return
+
+    const check = () => {
+      const connected = source.hasAttribute("connected")
+      if (connected && !this.#connected) this.#catchUp()
+      this.#connected = connected
+    }
+    this.connectionObserver = new MutationObserver(check)
+    this.connectionObserver.observe(source, { attributes: true, attributeFilter: [ "connected" ] })
+    check()
+  }
+
+  #catchUp() {
+    get(this.refreshUrlValue, { query: { since: this.#lastLoadedAt, shown: this.#shownReplyIds }, responseKind: "turbo-stream" })
+  }
+
+  // Only a reply that arrives while connected moves where the next catch-up starts (see refresh_room_controller.js):
+  // one posted while disconnected can be newer than others missed meanwhile.
+  #trackLoaded(records) {
+    if (!this.#connected) return
+
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE && node.matches(".thread__messages > .message[data-message-updated-at]")) {
+          this.#lastLoadedAt = Math.max(this.#lastLoadedAt, Number(node.dataset.messageUpdatedAt))
+        }
+      }
+    }
+  }
+
+  get #shownReplyIds() {
+    return [ ...this.areaTarget.querySelectorAll(".thread__messages > .message[data-message-id]:not([data-pending-message])") ].map(message => message.dataset.messageId).join(",")
+  }
+
+  get #usingTouchDevice() {
+    return "ontouchstart" in window || navigator.maxTouchPoints > 0
   }
 
   // Saving or cancelling an edit removes the focused editor: hand the focus back to the thread composer.
