@@ -1,0 +1,21 @@
+/* "(edited)" beside the time of a message: same weight as the time, nothing when not edited. */
+.message__edited {
+  color: var(--color-text);
+  font-size: 0.8rem;
+  font-weight: 400;
+  opacity: 0.6;
+  white-space: nowrap;
+
+  &:empty {
+    display: none;
+  }
+
+  @media (prefers-contrast: more) {
+    opacity: 0.85;
+  }
+}
+
+/* The copy of the parent in the thread panel has no column gap in its heading (threads.css spaces its time with a margin) */
+.thread__parent .message__edited {
+  margin-inline-start: 0.6ch;
+}

@@ -231,6 +231,23 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Updated body", message.reload.plain_text_body
   end
 
+  test "update marks a message edited only when its text changed" do
+    message = @room.messages.where(creator: users(:david)).first
+    assert_nil message.edited_at
+
+    put room_message_url(@room, message), params: { message: { body: message.body.to_s } }
+    assert_nil message.reload.edited_at
+
+    freeze_time do
+      put room_message_url(@room, message), params: { message: { body: "Now different" } }
+      assert_equal Time.current, message.reload.edited_at
+    end
+  end
+
+  test "a bot's update or a plain new message is not marked edited" do
+    assert_nil @room.messages.create!(body: "Hi", creator: users(:david), client_message_id: "x").edited_at
+  end
+
   test "admin updates a message belonging to another user" do
     message = @room.messages.where(creator: users(:jason)).first
 

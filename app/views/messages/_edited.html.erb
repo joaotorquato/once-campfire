@@ -1,0 +1,3 @@
+<%# "(edited)" beside the time of a message whose text was changed by someone editing it. The span is always there (empty when not edited) so that an edit can replace it live; its hover title comes from the browser's time zone. Pass id: nil for a copy of the message that is replaced whole (the thread panel's). %>
+<%= tag.span (message.edited_at ? "(edited)" : nil), class: "message__edited", id: local_assigns.fetch(:id, dom_id(message, :edited)),
+      data: ({ controller: "edited-tag", edited_tag_at_value: message.edited_at.iso8601 } if message.edited_at) %>

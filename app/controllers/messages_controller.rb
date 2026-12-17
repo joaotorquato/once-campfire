@@ -48,9 +48,13 @@ class MessagesController < ApplicationController
   end
 
   def update
-    @message.update!(message_params)
+    text_before = @message.body.to_plain_text.squish
+    @message.assign_attributes(message_params)
+    @message.edited_at = Time.current if @message.body.to_plain_text.squish != text_before # Only a change of text counts; bots and imports go elsewhere
+    @message.save!
 
     @message.broadcast_replace_to *@message.broadcast_streamables, target: [ @message, :presentation ], partial: "messages/presentation", attributes: { maintain_scroll: true }
+    @message.broadcast_action_to *@message.broadcast_streamables, action: :replace, target: [ @message, :edited ], partial: "messages/edited"
     @message.broadcast_thread_parent_replace unless @message.reply?
 
     respond_to do |format|
