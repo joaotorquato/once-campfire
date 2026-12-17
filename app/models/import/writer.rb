@@ -15,6 +15,7 @@ class Import::Writer
     if Import::Origin.record_for(key).nil? && (html.present? || files.any?)
       attachments = download(files)
       parent = thread_parent(thread)
+      parent_updated_at = parent&.updated_at
       body = [ quote(reply_to || (thread unless parent)), html ].join
 
       begin
@@ -28,6 +29,8 @@ class Import::Writer
         messages.select(&:attachment?).each(&:process_attachment)
       ensure
         attachments.each { |_, io| io&.close }
+        # Replies count themselves on the message they hang from and touch it: that one keeps its back-dated time.
+        parent&.update_columns(updated_at: parent_updated_at)
       end
     end
   end
@@ -52,15 +55,7 @@ class Import::Writer
       end
     end
 
-    # A reply counts itself on the message it hangs from, which touches it: that one keeps its back-dated time.
     def write_messages(creator, created_at, body, attachments, parent)
-      updated_at = parent&.updated_at
-      write_each(creator, created_at, body, attachments, parent)
-    ensure
-      parent&.update_columns(updated_at: updated_at)
-    end
-
-    def write_each(creator, created_at, body, attachments, parent)
       messages = []
 
       if body.present?
