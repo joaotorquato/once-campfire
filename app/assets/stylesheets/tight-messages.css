@@ -21,6 +21,7 @@
 }
 
 .message__author,
+.message__edited,
 .message__permalink {
   font-size: 0.64rem; /* 0.8rem */
 }
@@ -41,7 +42,7 @@
 }
 
 @media (width >= 40em) {
-  .message--same-minute.message--threaded .message__meta {
+  .message--same-minute.message--threaded .message__meta:not(:has(.message__edited:not(:empty))) {
     display: none;
   }
 }

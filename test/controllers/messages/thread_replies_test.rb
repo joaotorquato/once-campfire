@@ -81,12 +81,13 @@ class Messages::ThreadRepliesTest < ActionDispatch::IntegrationTest
   test "editing a reply goes to the thread stream only" do
     reply = @room.messages.create!(body: "old", parent: @parent, creator: users(:david))
 
-    assert_turbo_stream_broadcasts [ @parent, :thread ], count: 1 do
+    assert_turbo_stream_broadcasts [ @parent, :thread ], count: 2 do # the text and its "(edited)" tag
       assert_no_turbo_stream_broadcasts [ @room, :messages ] do
         patch room_message_url(@room, reply), params: { message: { body: "<p>new</p>" } }
       end
     end
     assert_rendered_turbo_stream_broadcast @parent, :thread, action: "replace", target: [ reply, :presentation ]
+    assert_rendered_turbo_stream_broadcast @parent, :thread, action: "replace", target: [ reply, :edited ]
   end
 
   test "the panel pages back and forth through a thread longer than a page" do

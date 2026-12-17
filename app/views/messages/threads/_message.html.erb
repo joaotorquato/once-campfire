@@ -7,6 +7,7 @@
         <h3 class="message__heading">
           <span class="message__author"><strong><%= message.creator.name %></strong></span>
           <span class="message__permalink"><%= local_datetime_tag message.created_at, style: :time %></span>
+          <%= render "messages/edited", message: message, id: nil %>
         </h3>
       </div>
       <div dir="auto"><%= message_presentation(message) %></div>
