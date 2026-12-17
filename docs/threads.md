@@ -13,7 +13,18 @@ Replies to a message live in a thread. Our fork (see `AGENTS.md`), not upstream.
 - Server side: `MessagesController#create_reply` broadcasts the reply to the open panels and updates the chip (`thread_chip_message_<id>`) on the room stream.
 - Code: `app/models/message.rb`, `messages/threads_controller.rb`, `views/messages/_thread_chip` + `views/messages/threads/`, `threads_helper.rb`, `controllers/thread_controller.js`, `stylesheets/threads.css`.
 
-Not done: notifying thread participants, drag-and-drop of files onto the panel, typing indicators in threads.
+## Beyond the panel
+
+- **Who is told about a reply:** the author of the message, everyone who replied, anyone @mentioned, and in a direct the other side, if they haven't turned the room's notifications off and aren't in the room. Not everyone who follows the whole room. A reply never marks the room unread. The push opens `?thread=ID`.
+- **"New" on the chip:** participants see it while the thread holds replies from others they haven't opened. What was seen is kept in the browser (`thread_chip_controller.js`), so it isn't shared across devices; replies from before a browser first showed a chip count as seen.
+- **In the address:** `/rooms/ID?thread=ID` opens the room with the panel. Opening pushes an entry, so Back closes it; reloading and sharing keep it. Going Forward again doesn't reopen it.
+- **The panel follows its message:** an edit updates the copy at the top; deleting it replaces the panel with a notice (the replies go with it).
+- **Search:** a reply says which thread it belongs to; the chip of a message with a thread opens its room with the panel.
+- **Streams** of a thread and of a room's voice presence are authorized by membership like the room's messages (`RoomMessagesChannel`).
+- **Bots:** the webhook payload of a reply has `message.parent_id`, and the bot's answer goes into that thread. A bot posts into a thread with `?parent_id=` on its messages URL and reads one the same way. `X-Total-Count` and the next page count the timeline only.
+- **Import:** replies in a Slack thread (`thread_ts`) and messages of a Discord thread become replies in the thread of the message they hang from. A Discord reply (not a thread) is still a quote.
+
+Not done: drag-and-drop of files onto the panel, typing indicators in threads, "seen" shared across devices, going Forward to reopen the panel.
 
 ## Saved variant: "Thread room" (not built)
 
